@@ -695,7 +695,9 @@ function initCreepyEyes() {
 // ═══════════════════════════════════════════════════════════════
 function initCertifications() {
   const certData = [
+    { tag: 'Professional', title: 'Reliance Foundation Scholarship', issuer: 'Reliance', date: '2026', img: './certificates/Reliance_certificate.png', filter: 'Professional' },
     { tag: 'Professional', title: 'CDAC AI/ML Internship', issuer: 'CDAC Patna', date: 'July 2026', img: './certificates/cdac.jpeg', filter: 'Professional' },
+    { tag: 'Professional', title: 'Google Business Intelligence', issuer: 'Google', date: '2026', img: './certificates/google_bi.png', filter: 'Professional' },
     { tag: 'Programming', title: 'Python Essentials 1', issuer: 'Cisco Networking Academy', date: 'March 2026', img: './certificates/PythonEssentials1Update20260308-31-csq1ku.jpg', filter: 'Programming' },
     { tag: 'Job Simulation', title: 'AI in Action Job Sim', issuer: 'Forage', date: 'March 2026', img: './certificates/ai.jpg', filter: 'Job Simulation' },
     { tag: 'Job Simulation', title: 'GenAI Job Simulation', issuer: 'Forage (BCGX)', date: 'March 2026', img: './certificates/BCGx.jpg', filter: 'Job Simulation' },
