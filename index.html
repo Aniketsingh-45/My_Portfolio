@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="Aniket Singh - AI/ML Engineer and Web Developer. B.Tech CSE at Bihar Engineering University, intern at CDAC Patna. Building AI that matters." />
+  <meta property="og:title" content="Aniket Singh | AI/ML Engineer" />
+  <meta property="og:description" content="Building AI that matters. From Patna, Bihar, India." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./about/profile.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Aniket Singh | AI/ML Engineer" />
+  <meta name="twitter:description" content="Building AI that matters. From Patna, Bihar, India." />
+  <meta name="theme-color" content="#06000a" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+  <title>Aniket Singh | AI/ML Engineer</title>
+  <link rel="stylesheet" href="./src/vivo-portfolio.css" />
+  <link rel="stylesheet" href="./src/vengence-music-player.css" />
+</head>
+
+<body>
+  <!-- Skip to content (a11y) -->
+  <a href="#about" class="skip-link">Skip to content</a>
+
+  <!-- Fixed canvas layers (behind everything) -->
+  <canvas id="frame-canvas"></canvas>
+  <div id="canvas-overlay"></div>
+  <div id="canvas-grain"></div>
+
+  <!-- Glow orbs -->
+  <div class="glow-orb glow-orb-1"></div>
+  <div class="glow-orb glow-orb-2"></div>
+
+  <!-- Custom Cursor handled by TargetCursor.js -->
+
+  <!-- Scroll Progress -->
+  <div class="scroll-progress" id="scroll-progress"></div>
+
+  <!-- Easter Egg -->
+  <div class="easter-egg-modal" id="easter-egg-modal">
+    <div class="easter-egg-content">
+      <div class="easter-egg-icon"><svg viewBox='0 0 64 64' width='24' height='24'>
+          <rect x='10' y='20' width='44' height='24' rx='12' fill='#b320ff' opacity='0.9' />
+          <circle cx='20' cy='32' r='4' fill='#fff' />
+          <circle cx='44' cy='32' r='2' fill='#fff' />
+          <circle cx='44' cy='26' r='2' fill='#fff' />
+          <circle cx='38' cy='32' r='2' fill='#fff' />
+          <circle cx='44' cy='38' r='2' fill='#fff' />
+        </svg></div>
+      <h3>You Found It!</h3>
+      <p>Konami Code unlocked! You are officially a developer. I spent way too long animating those 192 frames. Worth
+        every millisecond.</p>
+      <code>console.log("Hello, fellow dev!");</code>
+      <button class="btn-primary" id="easter-egg-close"
+        style="width:100%;justify-content:center;border:none;cursor:none;"><span>Worth it!</span></button>
+    </div>
+  </div>
+
+  <!-- Preloader -->
+  <div id="preloader">
+    <canvas id="fire-canvas"></canvas>
+
+    <!-- Orbital rings behind cube -->
+    <div class="preloader-orbit-ring preloader-orbit-1"></div>
+    <div class="preloader-orbit-ring preloader-orbit-2"></div>
+    <div class="preloader-orbit-ring preloader-orbit-3"></div>
+
+    <!-- Cube -->
+    <div class="cube-container">
+      <div id="loader-cube"></div>
+    </div>
+
+    <!-- Circular progress ring around cube -->
+    <svg class="preloader-progress-ring" viewBox="0 0 200 200">
+      <circle class="progress-ring-bg" cx="100" cy="100" r="90" />
+      <circle id="progress-ring-fill" class="progress-ring-fill" cx="100" cy="100" r="90" />
+    </svg>
+
+    <!-- Percentage counter -->
+    <div id="preloader-pct" class="preloader-pct">0</div>
+
+    <!-- Name reveal -->
+    <div id="loader-name">
+      <span style="animation-delay:0.00s">A</span><span style="animation-delay:0.06s">N</span><span
+        style="animation-delay:0.12s">I</span><span style="animation-delay:0.18s">K</span><span
+        style="animation-delay:0.24s">E</span><span style="animation-delay:0.30s">T</span>
+      <span style="animation-delay:0.36s">&nbsp;</span>
+      <span style="animation-delay:0.42s">S</span><span style="animation-delay:0.48s">I</span><span
+        style="animation-delay:0.54s">N</span><span style="animation-delay:0.60s">G</span><span
+        style="animation-delay:0.66s">H</span>
+    </div>
+
+    <!-- Tagline typed out -->
+    <div id="preloader-tagline" class="preloader-tagline">Building AI that matters.</div>
+
+    <!-- Status text -->
+    <div id="loading-status">INITIALIZING...</div>
+
+    <!-- Corner decorations -->
+    <div class="preloader-corner preloader-corner-tl"></div>
+    <div class="preloader-corner preloader-corner-tr"></div>
+    <div class="preloader-corner preloader-corner-bl"></div>
+    <div class="preloader-corner preloader-corner-br"></div>
+
+    <!-- Scan line effect -->
+    <div class="preloader-scanline"></div>
+  </div>
+
+  <!-- Navbar -->
+  <nav id="navbar">
+    <div class="nav-brand">A<span class="dot">.</span>S</div>
+    <ul class="nav-links">
+      <li><a href="#about" class="nav-link">About</a></li>
+      <li><a href="#experience" class="nav-link">Experience</a></li>
+      <li><a href="#skills" class="nav-link">Skills</a></li>
+      <li><a href="#certifications" class="nav-link">Certs</a></li>
+      <li><a href="#projects" class="nav-link">Projects</a></li>
+      <li><a href="#contact" class="nav-link">Contact</a></li>
+    </ul>
+    <div class="availability-badge"><span class="avail-dot"></span>Open to Opportunities</div>
+  </nav>
+
+  <!-- BubbleMenu handled by BubbleMenu.js (mobile only) -->
+
+
+
+  <!-- ═══ HERO ═══ -->
+  <section id="hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow">AI / ML Engineer &nbsp;&middot;&nbsp; Web Developer</div>
+      <h1 class="hero-name">
+        ANIKET
+        <em class="surname">SINGH</em>
+      </h1>
+      <div class="hero-divider"></div>
+      <p class="hero-subtitle">
+        B.Tech CSE &middot; Bihar Engineering University<br>
+        AI/ML Intern @ CDAC Patna<br>
+        Building AI that matters.
+      </p>
+      <div class="hero-stats">
+        <!-- Music Player -->
+        <div class="veng-music-player collapsed" id="veng-music-player">
+          <audio id="veng-audio" preload="metadata"></audio>
+          
+          <button id="veng-collapse-btn" class="veng-toggle-btn" aria-label="Toggle player">
+            <svg id="veng-icon-expand" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="hidden"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <svg id="veng-icon-collapse" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+          
+          <img id="veng-avatar" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=200&h=200&fit=crop" alt="Artwork" class="veng-avatar" />
+          
+          <div class="veng-player-bar">
+            <div class="veng-eq">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            
+            <div class="veng-track-info-container">
+              <div class="veng-track-text">
+                <div class="veng-title" id="veng-title">Lo-Fi Beats</div>
+                <div class="veng-artist" id="veng-artist">Chill Study</div>
+              </div>
+              
+              <div class="veng-controls">
+                <button id="veng-prev-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line></svg></button>
+                <button id="veng-play-btn">
+                  <svg id="veng-icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                  <svg id="veng-icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="hidden"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                </button>
+                <button id="veng-next-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line></svg></button>
+              </div>
+            </div>
+            
+
+          </div>
+        </div>
+      </div>
+      <div class="hero-cta-wrapper" style="animation: float-flowing 5s ease-in-out infinite;">
+        <div class="hero-cta">
+          <a href="#projects" class="creepy-btn">
+            <span class="creepy-base">
+              <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+              <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+            </span>
+            <span class="creepy-cover btn-primary">
+              <span>View My Work</span>
+            </span>
+          </a>
+          <a href="./Resume/aniket (2).pdf" download="Aniket_Singh_Resume.pdf" class="creepy-btn">
+            <span class="creepy-base">
+              <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+              <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+            </span>
+            <span class="creepy-cover btn-outline" style="background: #060a12;">
+              Download Resume
+            </span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Marquee 1 -->
+  <div class="marquee-section">
+    <div class="marquee-track">
+      <span class="marquee-text">AI/ML Engineering</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Data Science</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Neural Networks</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Generative AI</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Data Visualization</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Predictive Modeling</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">LangChain</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Python Expert</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">AI/ML Engineering</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Data Science</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Neural Networks</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Generative AI</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Data Visualization</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Predictive Modeling</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">LangChain</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+      <span class="marquee-text">Python Expert</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='16'
+          height='16'>
+          <path d='M32 6l8 16 16 2-12 12 4 18-16-10-16 10 4-18-12-12 16-2z' fill='#ffd700' opacity='0.9' />
+        </svg></span>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ═══ ABOUT ═══ -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">01 &mdash; About</div>
+        <div class="about-grid">
+          <div class="about-text">
+            <h2 class="section-title">Decoding<br>Complexity.</h2>
+            <p class="reveal-up">I am a <strong>B.Tech Computer Science</strong> student at Bihar Engineering
+              University, deeply immersed in Artificial Intelligence and Machine Learning. I fell in love with AI when I
+              realized it sits at the intersection of math, creativity, and real-world impact.</p>
+            <p class="reveal-up">During my 1-month internship at <strong>CDAC Patna</strong>, I contributed to
+              AAPDA-MITRA &mdash; an AI-powered flood prediction dashboard for Bihar. That experience taught me that
+              domain expertise beats hyperparameter tuning every single time.</p>
+            <div class="about-stats reveal-up">
+              <div>
+                <div class="stat-num" data-count="1">0</div>
+                <div class="stat-label">Month CDAC Internship</div>
+              </div>
+              <div>
+                <div class="stat-num" data-count="4">0</div>
+                <div class="stat-label">+ AI Projects</div>
+              </div>
+              <div>
+                <div class="stat-num" data-count="17">0</div>
+                <div class="stat-label">Certifications</div>
+              </div>
+            </div>
+          </div>
+          <div class="about-visual reveal-up">
+            <div class="profile-frame">
+              <picture>
+                <source srcset="./about/profile.webp" type="image/webp">
+                <img src="./about/profile.jpg" alt="Aniket Singh - AI/ML Engineer" class="profile-img" loading="lazy" />
+              </picture>
+              <div class="profile-ring"></div>
+              <div class="profile-badge"><span class="avail-dot"></span>AI/ML Intern @ CDAC</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-facts">
+          <div class="fact-card">
+            <div class="fact-icon"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <path d='M32 10C22 10 14 18 14 28c0 14 18 26 18 26s18-12 18-26c0-10-8-18-18-18z' fill='#ff2d55'
+                  opacity='0.9' />
+                <circle cx='32' cy='28' r='8' fill='#fff' />
+              </svg></div>
+            <div class="fact-label">Location</div>
+            <div class="fact-value">Patna, Bihar, India</div>
+          </div>
+          <div class="fact-card">
+            <div class="fact-icon"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <path d='M10 26l22-12 22 12-22 12z' fill='#b320ff' opacity='0.9' />
+                <path d='M20 31.5v12c0 4 12 6 12 6s12-2 12-6v-12' fill='none' stroke='#b320ff' stroke-width='4' />
+                <path d='M54 26v16' stroke='#b320ff' stroke-width='4' />
+              </svg></div>
+            <div class="fact-label">Degree</div>
+            <div class="fact-value">B.Tech CSE, 2024&ndash;2028</div>
+          </div>
+          <div class="fact-card">
+            <div class="fact-icon"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <rect x='12' y='24' width='40' height='28' rx='4' fill='#00a4ef' opacity='0.9' />
+                <path d='M24 24V16c0-2 2-4 4-4h8c2 0 4 2 4 4v8' fill='none' stroke='#00a4ef' stroke-width='4' />
+                <rect x='10' y='34' width='44' height='4' fill='#fff' opacity='0.3' />
+              </svg></div>
+            <div class="fact-label">Current Role</div>
+            <div class="fact-value">Intern, CDAC Patna</div>
+          </div>
+          <div class="fact-card">
+            <div class="fact-icon"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <path d='M32 16C22 16 16 22 16 30c0 5 2 8 4 12 2 4 8 8 12 8 4 0 10-4 12-8 2-4 4-7 4-12 0-8-6-14-16-14z'
+                  fill='none' stroke='#ff2d55' stroke-width='4' />
+                <path d='M32 16v34' stroke='#ff2d55' stroke-width='4' />
+              </svg></div>
+            <div class="fact-label">Focus</div>
+            <div class="fact-value">ML, Gen AI, Python</div>
+          </div>
+          <div class="fact-card">
+            <div class="fact-icon"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <circle cx='32' cy='32' r='20' fill='none' stroke='#00a4ef' stroke-width='4' />
+                <ellipse cx='32' cy='32' rx='10' ry='20' fill='none' stroke='#00a4ef' stroke-width='4' />
+                <line x1='12' y1='32' x2='52' y2='32' stroke='#00a4ef' stroke-width='4' />
+              </svg></div>
+            <div class="fact-label">Languages</div>
+            <div class="fact-value">Hindi, English</div>
+          </div>
+          <div class="fact-card">
+            <div class="fact-icon"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <rect x='16' y='14' width='12' height='36' rx='2' fill='#ff2d55' opacity='0.9' />
+                <rect x='30' y='14' width='10' height='36' rx='2' fill='#b320ff' opacity='0.9' />
+                <path d='M42 16l8 4-8 32-8-4z' fill='#00a4ef' opacity='0.9' />
+              </svg></div>
+            <div class="fact-label">Currently Learning</div>
+            <div class="fact-value">GenAI &amp; Prompt Engineering</div>
+          </div>
+        </div>
+
+        <div class="focus-cards">
+          <div class="focus-card">
+            <div class="focus-icon"><svg viewBox='0 0 64 64' width='24' height='24'>
+                <path d='M36 8L16 36h14l-4 20 20-28H32l4-20z' fill='#ffd700' opacity='0.9' />
+              </svg></div>
+            <h3>Machine Learning &amp; Data Science</h3>
+            <p>Building predictive models using Scikit-Learn, Pandas, and TensorFlow. Extracting insights from data and
+              visualizing them clearly with Matplotlib and Seaborn.</p>
+          </div>
+          <div class="focus-card">
+            <div class="focus-icon"><svg viewBox='0 0 64 64' width='24' height='24'>
+                <path d='M32 10l5 15 15 5-15 5-5 15-5-15-15-5 15-5z' fill='#b320ff' opacity='0.9' />
+                <circle cx='50' cy='14' r='4' fill='#ff2d55' />
+                <circle cx='14' cy='50' r='3' fill='#00a4ef' />
+              </svg></div>
+            <h3>Generative AI</h3>
+            <p>Deep-diving into the world of Generative AI, exploring LLMs, LangChain, and implementing intelligent
+              prompt engineering for automated systems.</p>
+          </div>
+          <div class="focus-card">
+            <div class="focus-icon"><svg viewBox='0 0 64 64' width='24' height='24'>
+                <rect x='16' y='20' width='32' height='28' rx='6' fill='#00a4ef' opacity='0.9' />
+                <path d='M32 20v-8m-6 0h12' stroke='#00a4ef' stroke-width='4' stroke-linecap='round' />
+                <circle cx='24' cy='30' r='4' fill='#fff' />
+                <circle cx='40' cy='30' r='4' fill='#fff' />
+                <rect x='24' y='40' width='16' height='4' fill='#fff' opacity='0.8' />
+              </svg></div>
+            <h3>Automation Workflows</h3>
+            <p>Building Python scripts and systems that can reason, plan, and act to automate repetitive daily tasks
+              efficiently and intelligently.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Marquee 2 (dark, reverse) -->
+    <div class="marquee-section dark reverse">
+      <div class="marquee-track">
+        <span class="marquee-text">CDAC Patna</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='12'
+            height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">Bihar Engineering University</span><span class="marquee-sep"><svg viewBox='0 0 64 64'
+            width='12' height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">June &ndash; July 2026</span><span class="marquee-sep"><svg viewBox='0 0 64 64'
+            width='12' height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">AI Flood Prediction</span><span class="marquee-sep"><svg viewBox='0 0 64 64'
+            width='12' height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">Social Impact AI</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='12'
+            height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">87% Accuracy</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='12'
+            height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">CDAC Patna</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='12'
+            height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">Bihar Engineering University</span><span class="marquee-sep"><svg viewBox='0 0 64 64'
+            width='12' height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">June &ndash; July 2026</span><span class="marquee-sep"><svg viewBox='0 0 64 64'
+            width='12' height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">AI Flood Prediction</span><span class="marquee-sep"><svg viewBox='0 0 64 64'
+            width='12' height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">Social Impact AI</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='12'
+            height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+        <span class="marquee-text">87% Accuracy</span><span class="marquee-sep"><svg viewBox='0 0 64 64' width='12'
+            height='12'>
+            <path d='M32 10L54 32 32 54 10 32z' fill='#00a4ef' opacity='0.9' />
+          </svg></span>
+      </div>
+    </div>
+
+    <!-- ═══ CURRENTLY BUILDING ═══ -->
+    <section class="section" id="currently-building">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">01.5 &mdash; Live Updates</div>
+        <h2 class="section-title">Currently<br>Building.</h2>
+        <div class="current-grid">
+          <div class="current-card">
+            <div class="current-pulse"></div>
+            <div class="current-label">Currently Building</div>
+            <h3 class="current-title">MyraAI v2.0</h3>
+            <p class="current-desc">Upgrading my voice assistant with LangChain memory, multi-agent task routing, and
+              local LLM support via Ollama. Teaching it to actually remember context.</p>
+            <div class="current-tags"><span>Python</span><span>LangChain</span><span>Ollama</span></div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:65%"></div>
+            </div>
+            <div class="progress-label">65% Complete</div>
+          </div>
+          <div class="current-card">
+            <div class="current-pulse" style="animation-delay:0.4s"></div>
+            <div class="current-label">Currently Learning</div>
+            <h3 class="current-title">Agentic AI Systems</h3>
+            <p class="current-desc">Deep-diving into multi-agent frameworks, RAG pipelines, and tool-use patterns.
+              Building AI that can do more than just chat &mdash; AI that actually does things.</p>
+            <div class="current-tags"><span>LangGraph</span><span>RAG</span><span>Anthropic API</span></div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:40%"></div>
+            </div>
+            <div class="progress-label">40% Through</div>
+          </div>
+          <div class="current-card">
+            <div class="current-pulse" style="animation-delay:0.8s"></div>
+            <div class="current-label">Currently Reading</div>
+            <h3 class="current-title">Deep Learning with Python</h3>
+            <p class="current-desc">Fran&ccedil;ois Chollet&apos;s masterwork &mdash; going beyond APIs into the real
+              math of why neural networks work. Humbling and brilliant in equal measure.</p>
+            <div class="current-tags"><span>Keras</span><span>Math</span><span>Theory</span></div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:55%"></div>
+            </div>
+            <div class="progress-label">Chapter 7 / 13</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ EXPERIENCE ═══ -->
+    <section class="section" id="experience">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">02 &mdash; Experience</div>
+        <h2 class="section-title">Where I&apos;ve<br>Been.</h2>
+        <div class="timeline">
+          <div class="timeline-line">
+            <div id="timeline-progress"></div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <span class="timeline-date">June 7, 2026 &ndash; July 10, 2026 &middot; 1-Month Internship</span>
+              <h3 class="timeline-role">AI/ML Intern</h3>
+              <h4 class="timeline-company">CDAC Patna <span class="company-badge">Government of India</span></h4>
+              <ul class="timeline-bullets">
+                <li>Built <strong>AAPDA-MITRA</strong> &mdash; an AI flood prediction dashboard for 5 high-risk
+                  districts in Bihar, achieving <strong>87% accuracy</strong> on historical flood data using LSTM +
+                  Random Forest ensemble models.</li>
+                <li>Designed and deployed the full-stack <strong>Streamlit</strong> interface with real-time data
+                  visualization, alert systems, and PDF report generation for disaster management officials.</li>
+                <li>Collaborated directly with domain experts (geographers, disaster management officers) to translate
+                  field knowledge into ML features. Biggest lesson: domain expertise &gt; more data.</li>
+              </ul>
+              <div class="timeline-skills">
+                <span>Python</span><span>TensorFlow</span><span>Streamlit</span><span>LSTM</span><span>Random
+                  Forest</span><span>Pandas</span>
+              </div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <span class="timeline-date">2024 &ndash; 2028 &middot; Ongoing</span>
+              <h3 class="timeline-role">B.Tech Computer Science</h3>
+              <h4 class="timeline-company">Bihar Engineering University, Patna</h4>
+              <ul class="timeline-bullets">
+                <li>Building a strong foundation in algorithms, data structures, operating systems, and computer
+                  networks &mdash; the boring fundamentals that make the exciting stuff actually work.</li>
+                <li>Independently pursuing AI/ML specialization through online courses, research papers, and by shipping
+                  real projects outside the classroom.</li>
+                <li>Active in the college tech community, exploring opportunities to collaborate, build, and contribute.
+                </li>
+              </ul>
+              <div class="timeline-skills"><span>DSA</span><span>OS</span><span>DBMS</span><span>Computer
+                  Networks</span><span>Machine Learning</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SKILLS ═══ -->
+    <section class="section" id="skills">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">03 &mdash; Arsenal</div>
+        <h2 class="section-title">Technical<br>Arsenal.</h2>
+        <p class="section-subtitle reveal-up">The tools I reach for when ideas need to become reality.</p>
+        <div class="skills-categories">
+          <div>
+            <div class="skill-category-label">Languages</div>
+            <div class="skills-row">
+              <div class="skill-badge" style="--lvl:90%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg"
+                  alt="Python"><span>Python</span></div>
+              <div class="skill-badge" style="--lvl:70%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg"
+                  alt="C++"><span>C++</span></div>
+              <div class="skill-badge" style="--lvl:65%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg"
+                  alt="Java"><span>Java</span></div>
+              <div class="skill-badge" style="--lvl:80%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg"
+                  alt="JavaScript"><span>JavaScript</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="skill-category-label">AI &amp; Machine Learning</div>
+            <div class="skills-row">
+              <div class="skill-badge" style="--lvl:75%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tensorflow/tensorflow-original.svg"
+                  alt="TensorFlow"><span>TensorFlow</span></div>
+              <div class="skill-badge" style="--lvl:80%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/scikitlearn/scikitlearn-original.svg"
+                  alt="Scikit-Learn"><span>Scikit-Learn</span></div>
+              <div class="skill-badge" style="--lvl:85%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/pandas/pandas-original.svg"
+                  alt="Pandas"><span>Pandas</span></div>
+              <div class="skill-badge" style="--lvl:82%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/numpy/numpy-original.svg"
+                  alt="NumPy"><span>NumPy</span></div>
+              <div class="skill-badge" style="--lvl:60%">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="skill-icon">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <span>Generative AI</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="skill-category-label">Data Viz &amp; Web</div>
+            <div class="skills-row">
+              <div class="skill-badge" style="--lvl:80%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/matplotlib/matplotlib-original.svg"
+                  alt="Matplotlib"><span>Matplotlib</span></div>
+              <div class="skill-badge" style="--lvl:90%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg"
+                  alt="HTML5"><span>HTML5</span></div>
+              <div class="skill-badge" style="--lvl:85%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg"
+                  alt="CSS3"><span>CSS3</span></div>
+              <div class="skill-badge" style="--lvl:72%">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="skill-icon">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+                <span>Seaborn</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="skill-category-label">Tools &amp; Platforms</div>
+            <div class="skills-row">
+              <div class="skill-badge" style="--lvl:80%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg"
+                  alt="Git"><span>Git</span></div>
+              <div class="skill-badge" style="--lvl:80%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg"
+                  alt="GitHub"><span>GitHub</span></div>
+              <div class="skill-badge" style="--lvl:95%"><img
+                  src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vscode/vscode-original.svg"
+                  alt="VS Code"><span>VS Code</span></div>
+              <div class="skill-badge" style="--lvl:85%">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="skill-icon">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <line x1="8" y1="21" x2="16" y2="21" />
+                  <line x1="12" y1="17" x2="12" y2="21" />
+                </svg>
+                <span>Streamlit</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ HOW I WORK ═══ -->
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">04 &mdash; Setup</div>
+        <h2 class="section-title">How I<br>Work.</h2>
+        <div class="workflow-grid">
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <rect x="6" y="12" width="52" height="40" rx="4" fill="#151515" stroke="#333" stroke-width="2" />
+                <path d="M16 24h12M16 32h24M16 40h16" stroke="#ff2d55" stroke-width="3" stroke-linecap="round" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>Editor</h4>
+              <p>VS Code &middot; Antigravity &middot; Opencode &middot; Kiro &middot; Jupyter &middot; Google Colab</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <rect x="12" y="12" width="18" height="18" fill="#00a4ef" />
+                <rect x="34" y="12" width="18" height="18" fill="#00a4ef" />
+                <rect x="12" y="34" width="18" height="18" fill="#00a4ef" />
+                <rect x="34" y="34" width="18" height="18" fill="#00a4ef" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>OS</h4>
+              <p>Windows 11 &mdash; keeping it pragmatic</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <path d="M32 10a16 16 0 0 0-16 16v12a8 8 0 0 0 8 8h16a8 8 0 0 0 8-8V26a16 16 0 0 0-16-16z"
+                  fill="#b320ff" opacity="0.8" />
+                <circle cx="24" cy="30" r="4" fill="#fff" />
+                <circle cx="40" cy="30" r="4" fill="#fff" />
+                <rect x="26" y="40" width="12" height="4" rx="2" fill="#fff" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>AI Tools</h4>
+              <p>Claude &middot; Gemini &middot; ChatGPT &middot; DeepSeek &middot; Grok</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <path d="M32 8L12 20v24l20 12 20-12V20z" fill="#ff2d55" opacity="0.9" />
+                <path d="M32 32l20-12m-20 12v24m0-24L12 20" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>ML Stack</h4>
+              <p>Python &middot; TensorFlow &middot; Pandas &middot; NumPy &middot; Streamlit</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <rect x="10" y="30" width="10" height="24" fill="#ff2d55" />
+                <rect x="27" y="15" width="10" height="39" fill="#b320ff" />
+                <rect x="44" y="40" width="10" height="14" fill="#4dabf7" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>Data Viz</h4>
+              <p>Matplotlib + Seaborn for clean, readable charts</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <rect x="10" y="14" width="44" height="36" rx="4" fill="#2d2d2d" />
+                <path d="M20 26l8 8-8 8" stroke="#ff2d55" stroke-width="4" stroke-linecap="round"
+                  stroke-linejoin="round" fill="none" />
+                <line x1="32" y1="42" x2="44" y2="42" stroke="#b320ff" stroke-width="4" stroke-linecap="round" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>Productivity</h4>
+              <p>Notion + GitHub Projects to stay organized</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <circle cx="32" cy="32" r="24" fill="none" stroke="#b320ff" stroke-width="4" stroke-dasharray="10 10" />
+                <circle cx="32" cy="32" r="14" fill="#ff2d55" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>ML Modeling</h4>
+              <p>Scikit-Learn &middot; Streamlit for fast prototyping</p>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-icon"><svg viewBox="0 0 64 64" width="24" height="24">
+                <path d="M18 20l4 34h20l4-34z" fill="#fff" opacity="0.9" />
+                <path d="M16 14h32v6H16z" fill="#ff2d55" />
+                <path d="M26 4v10m12-10v10" stroke="#fff" stroke-width="3" />
+              </svg></div>
+            <div class="tool-info">
+              <h4>Fuel</h4>
+              <p>Movies, Pepsi, and strictly no late nights</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CERTIFICATIONS ═══ -->
+    <section class="section" id="certifications">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">05 &mdash; Credentials</div>
+        <h2 class="section-title"><span data-count="17">0</span> Certs<br>&amp; Growing.</h2>
+        <p class="section-subtitle reveal-up">Validated expertise across AI, data, and professional domains from top
+          institutions worldwide.</p>
+        <div class="cert-3d-wrapper">
+          <div id="ripple-slider-container" class="ripple-slider-container">
+            <!-- WebGL Canvas injected by JS -->
+          </div>
+          <div class="cert-3d-info">
+            <div class="cert-3d-counter"><span id="c3d-cur">1</span> / <span id="c3d-tot">17</span></div>
+            <div class="cert-3d-text-area" id="c3d-text-area">
+              <span id="c3d-tag" class="cert-3d-tag">Professional</span>
+              <h3 id="c3d-title" class="cert-3d-title">CDAC AI/ML Internship</h3>
+              <p id="c3d-desc" class="cert-3d-desc">CDAC Patna &middot; July 2026</p>
+            </div>
+            <div class="cert-3d-nav">
+              <button id="c3d-prev" class="c3d-btn" aria-label="Previous card">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button id="c3d-next" class="c3d-btn" aria-label="Next card">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PROJECTS ═══ -->
+    <section class="section" id="projects">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">06 &mdash; Selected Work</div>
+        <h2 class="section-title">Selected<br>Work.</h2>
+        <div class="projects-grid">
+          <div class="project-card">
+            <div class="project-img-wrapper">
+              <div class="project-media-slider">
+                <picture>
+                  <source srcset="./resume%20project/1.webp" type="image/webp"><img src="./resume project/1.png"
+                    alt="ResuSmart 1" class="slide-item active" loading="lazy" />
+                </picture>
+                <picture>
+                  <source srcset="./resume%20project/Screenshot%202026-07-25%20204050.webp" type="image/webp"><img
+                    src="./resume project/Screenshot 2026-07-25 204050.png" alt="ResuSmart 2" class="slide-item"
+                    loading="lazy" />
+                </picture>
+                <video class="slide-item" muted loop playsinline preload="none">
+                  <source src="./resume project/Video_Project_compressed.webm" type="video/webm">
+                  <source src="./resume project/Video_Project_compressed.mp4" type="video/mp4">
+                </video>
+              </div>
+              <div class="project-overlay">
+                <h3 class="overlay-title">ResuSmart</h3>
+                <div class="project-tags"><span>AI</span><span>Python</span><span>NLP</span><span>Streamlit</span></div>
+              </div>
+            </div>
+            <div class="project-info">
+              <div class="project-header">
+                <h3 class="project-name">ResuSmart</h3>
+                <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
+                  class="project-link-btn">GitHub &nearr;</a>
+              </div>
+              <p class="project-blurb"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <circle cx='32' cy='32' r='24' fill='#ff2d55' opacity='0.9' />
+                  <circle cx='32' cy='32' r='16' fill='#fff' />
+                  <circle cx='32' cy='32' r='8' fill='#ff2d55' />
+                </svg> Helping students write resumes that actually pass ATS.</p>
+              <p class="project-desc">AI-powered web application that analyzes resumes, scores them against job
+                descriptions, and provides actionable suggestions using NLP. Built for the hundreds of students who kept
+                getting rejected from companies they were qualified for.</p>
+              <p class="project-learnings"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <path d='M32 10c-8 0-14 6-14 14 0 5 3 9 7 12v6h14v-6c4-3 7-7 7-12 0-8-6-14-14-14z' fill='#ffd700'
+                    opacity='0.9' />
+                  <path d='M26 46v4h12v-4' stroke='#333' stroke-width='4' />
+                </svg> Automating repetitive hiring pain points.</p>
+            </div>
+          </div>
+          
+          <div class="project-card">
+            <div class="project-img-wrapper">
+              <div class="project-media-slider">
+                <picture>
+                  <source srcset="./cafe%20website/Screenshot%202026-08-13%20204703.webp" type="image/webp">
+                  <img src="./cafe website/Screenshot 2026-08-13 204703.png" alt="Aesthetic Cafe website hero section with warm gradient design" class="slide-item active" loading="lazy" />
+                </picture>
+                <picture>
+                  <source srcset="./cafe%20website/Screenshot%202026-08-13%20205341.webp" type="image/webp">
+                  <img src="./cafe website/Screenshot 2026-08-13 205341.png" alt="Aesthetic Cafe website menu section with elegant card layout" class="slide-item" loading="lazy" />
+                </picture>
+                <video class="slide-item" muted loop playsinline preload="none">
+                  <source src="./cafe website/Recording_compressed.webm" type="video/webm">
+                  <source src="./cafe website/Recording_compressed.mp4" type="video/mp4">
+                </video>
+              </div>
+              <div class="project-overlay">
+                <h3 class="overlay-title">Aesthetic Cafe</h3>
+                <div class="project-tags">
+                  <span>Web Design</span><span>UI/UX</span><span>HTML/CSS</span><span>Interactive</span>
+                </div>
+              </div>
+            </div>
+            <div class="project-info">
+              <div class="project-header">
+                <h3 class="project-name">Aesthetic Cafe</h3><a href="https://github.com/Aniketsingh-45" target="_blank"
+                  rel="noopener noreferrer" class="project-link-btn">&nearr;</a>
+              </div>
+              <p class="project-blurb"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <circle cx='32' cy='32' r='24' fill='#00a4ef' opacity='0.9' />
+                  <circle cx='32' cy='32' r='16' fill='#fff' />
+                  <circle cx='32' cy='32' r='8' fill='#00a4ef' />
+                </svg> A digital experience that feels like a warm cup of coffee.</p>
+              <p class="project-desc">A highly aesthetic and responsive cafe website designed to evoke warmth and modern elegance. Features smooth interactions, elegant typography, and a visually rich layout.</p>
+              <p class="project-learnings"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <path d='M32 10c-8 0-14 6-14 14 0 5 3 9 7 12v6h14v-6c4-3 7-7 7-12 0-8-6-14-14-14z' fill='#ffd700'
+                    opacity='0.9' />
+                  <path d='M26 46v4h12v-4' stroke='#333' stroke-width='4' />
+                </svg> Great UI is about emotion as much as functionality.</p>
+            </div>
+          </div>
+          
+          <div class="project-card">
+            <div class="project-img-wrapper">
+              <div class="project-media-slider">
+                <picture>
+                  <source srcset="./Myra/Screenshot%202026-07-25%20205716.webp" type="image/webp"><img
+                    src="./Myra/Screenshot 2026-07-25 205716.png" alt="MyraAI 1" class="slide-item active"
+                    loading="lazy" />
+                </picture>
+                <picture>
+                  <source srcset="./Myra/Screenshot%202026-07-25%20205753.webp" type="image/webp"><img
+                    src="./Myra/Screenshot 2026-07-25 205753.png" alt="MyraAI 2" class="slide-item" loading="lazy" />
+                </picture>
+              </div>
+              <div class="project-overlay">
+                <h3 class="overlay-title">MyraAI</h3>
+                <div class="project-tags"><span>Python</span><span>Voice</span><span>Automation</span></div>
+              </div>
+            </div>
+            <div class="project-info">
+              <div class="project-header">
+                <h3 class="project-name">MyraAI</h3><a href="https://github.com/Aniketsingh-45" target="_blank"
+                  rel="noopener noreferrer" class="project-link-btn">&nearr;</a>
+              </div>
+              <p class="project-blurb"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <circle cx='32' cy='32' r='24' fill='#ff2d55' opacity='0.9' />
+                  <circle cx='32' cy='32' r='16' fill='#fff' />
+                  <circle cx='32' cy='32' r='8' fill='#ff2d55' />
+                </svg> A voice assistant that actually does things.</p>
+              <p class="project-desc">Python voice assistant that automates real tasks via natural language. v2.0 in
+                progress with LangChain memory and local LLM via Ollama.</p>
+              <p class="project-learnings"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <path d='M32 10c-8 0-14 6-14 14 0 5 3 9 7 12v6h14v-6c4-3 7-7 7-12 0-8-6-14-14-14z' fill='#ffd700'
+                    opacity='0.9' />
+                  <path d='M26 46v4h12v-4' stroke='#333' stroke-width='4' />
+                </svg> LLMs are best when connected to real actions.</p>
+            </div>
+          </div>
+          
+          <div class="project-card">
+            <div class="project-img-wrapper">
+              <div class="project-media-slider">
+                <picture>
+                  <source srcset="./projects/aapda.webp" type="image/webp"><img src="./projects/aapda.jpg"
+                    alt="AAPDA-MITRA" class="slide-item active" loading="lazy" />
+                </picture>
+              </div>
+              <div class="project-overlay">
+                <h3 class="overlay-title">AAPDA-MITRA</h3>
+                <div class="project-tags">
+                  <span>Python</span><span>TensorFlow</span><span>LSTM</span><span>Streamlit</span>
+                </div>
+              </div>
+            </div>
+            <div class="project-info">
+              <div class="project-header">
+                <h3 class="project-name">AAPDA-MITRA</h3><a href="https://github.com/Aniketsingh-45" target="_blank"
+                  rel="noopener noreferrer" class="project-link-btn">&nearr;</a>
+              </div>
+              <p class="project-blurb"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <circle cx='32' cy='32' r='24' fill='#ff2d55' opacity='0.9' />
+                  <circle cx='32' cy='32' r='16' fill='#fff' />
+                  <circle cx='32' cy='32' r='8' fill='#ff2d55' />
+                </svg> Bihar floods, predicted before they happen.</p>
+              <p class="project-desc">AI flood prediction dashboard for 5 high-risk districts. 87% accuracy using LSTM
+                + Random Forest. Real-time alerts for officials @ CDAC Patna.</p>
+              <p class="project-learnings"><svg viewBox='0 0 64 64' width='20' height='20'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <path d='M32 10c-8 0-14 6-14 14 0 5 3 9 7 12v6h14v-6c4-3 7-7 7-12 0-8-6-14-14-14z' fill='#ffd700'
+                    opacity='0.9' />
+                  <path d='M26 46v4h12v-4' stroke='#333' stroke-width='4' />
+                </svg> Field expert knowledge beats more data, every time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ GITHUB ═══ -->
+    <section class="section" id="github">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">07 &mdash; Open Source</div>
+        <h2 class="section-title">On GitHub.</h2>
+        <div class="github-container-split reveal-up">
+
+          <!-- Left: Profile Card -->
+          <div class="github-profile-card">
+            <div class="github-profile-header">
+              <div class="github-avatar-wrapper">
+                <img id="gh-avatar" src="https://github.com/identicons/aniketsingh-45.png" alt="GitHub Avatar"
+                  class="github-avatar" loading="lazy" />
+              </div>
+              <div class="github-user-info">
+                <h3 id="gh-name">Aniket Singh</h3>
+                <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer" class="gh-handle"
+                  id="gh-handle">@Aniketsingh-45</a>
+              </div>
+            </div>
+            <p id="gh-bio" class="github-bio">Loading...</p>
+            <div class="github-cta" style="margin-top: 1rem;">
+              <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
+                class="btn-outline">View GitHub Profile &nearr;</a>
+            </div>
+          </div>
+
+          <!-- Right: Stats Grid -->
+          <div class="github-stats-grid">
+            <div class="github-stat-card">
+              <div class="github-stat-num" id="gh-repos">0</div>
+              <div class="github-stat-label">Public Repos</div>
+            </div>
+            <div class="github-stat-card">
+              <div class="github-stat-num" id="gh-joined">----</div>
+              <div class="github-stat-label">Joined GitHub</div>
+            </div>
+            <div class="github-stat-card">
+              <div class="github-stat-num">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent); margin-bottom: 8px;">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </div>
+              <div class="github-stat-label">Actively Pushing</div>
+            </div>
+            <div class="github-stat-card">
+              <div class="github-stat-num">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" style="color: #f59e0b; margin-bottom: 8px;">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                  </polygon>
+                </svg>
+              </div>
+              <div class="github-stat-label">Open Source Curious</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ BEYOND CODE ═══ -->
+    <section class="section" id="beyond">
+      <div class="container">
+        <div class="section-eyebrow reveal-up">08 &mdash; Human Side</div>
+        <h2 class="section-title">Beyond<br>Code.</h2>
+        <p class="section-subtitle reveal-up">The things that keep me human while I build machines that are supposed to
+          be.</p>
+        <div class="beyond-grid">
+          <div class="beyond-card">
+            <div class="beyond-icon"><svg viewBox="0 0 64 64" width="32" height="32">
+                <rect x="8" y="16" width="48" height="32" rx="4" fill="#222" stroke="#444" stroke-width="2" />
+                <circle cx="32" cy="32" r="10" fill="#111" stroke="#ff2d55" stroke-width="4" />
+                <circle cx="32" cy="32" r="3" fill="#b320ff" />
+                <rect x="44" y="22" width="6" height="4" rx="2" fill="#ff2d55" />
+              </svg></div>
+            <h4>Photography</h4>
+            <p>Capturing frames, not just writing them. An eye for composition helps in UI design and data visualization
+              alike.</p>
+          </div>
+          <div class="beyond-card">
+            <div class="beyond-icon"><svg viewBox="0 0 64 64" width="32" height="32">
+                <rect x="6" y="20" width="52" height="28" rx="14" fill="#b320ff" />
+                <circle cx="16" cy="34" r="4" fill="#fff" />
+                <circle cx="48" cy="34" r="4" fill="#fff" />
+                <path d="M24 34h8M28 30v8" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+                <circle cx="40" cy="30" r="3" fill="#fff" />
+                <circle cx="46" cy="26" r="3" fill="#fff" />
+              </svg></div>
+            <h4>Gaming</h4>
+            <p>Strategy games and RPGs. Designing good game AI and designing real-world AI have more in common than most
+              people think.</p>
+          </div>
+          <div class="beyond-card">
+            <div class="beyond-icon"><svg viewBox="0 0 64 64" width="32" height="32">
+                <path d="M16 40v-16c0-8.8 7.2-16 16-16s16 7.2 16 16v16" fill="none" stroke="#ff2d55" stroke-width="6" />
+                <rect x="10" y="34" width="12" height="18" rx="6" fill="#b320ff" />
+                <rect x="42" y="34" width="12" height="18" rx="6" fill="#b320ff" />
+              </svg></div>
+            <h4>Music</h4>
+            <p>Lo-fi beats during deep work, Bollywood during debugging. A carefully curated soundtrack for every phase
+              of development.</p>
+          </div>
+          <div class="beyond-card">
+            <div class="beyond-icon"><svg viewBox="0 0 64 64" width="32" height="32">
+                <circle cx="32" cy="32" r="24" fill="#1e1e1e" stroke="#4dabf7" stroke-width="4" />
+                <path d="M32 8c4 8 6 16 6 24s-2 16-6 24c-4-8-6-16-6-24s2-16 6-24z" fill="none" stroke="#4dabf7"
+                  stroke-width="4" />
+                <line x1="8" y1="32" x2="56" y2="32" stroke="#4dabf7" stroke-width="4" />
+              </svg></div>
+            <h4>Impact</h4>
+            <p>I genuinely care about building AI for social good. AAPDA-MITRA was personal &mdash; Bihar floods affect
+              people I know.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CONTACT ═══ -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="contact-grid">
+          <div class="contact-info">
+            <div class="section-eyebrow reveal-up">09 &mdash; Connect</div>
+            <h2 class="section-title">Let&apos;s create<br>something<br>extraordinary.</h2>
+            <p class="contact-intro reveal-up">Whether you have a project idea, an internship opportunity, or just want
+              to talk about AI &mdash; my inbox is always open. No bots, just me.</p>
+            <a href="mailto:aniketsingh4500@gmail.com" class="contact-email reveal-up">aniketsingh4500@gmail.com</a>
+            <div class="social-links reveal-up">
+              <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
+                class="social-link cursor-target">GitHub</a>
+              <a href="https://www.linkedin.com/in/aniketsingh45/" target="_blank" rel="noopener noreferrer"
+                class="social-link cursor-target">LinkedIn</a>
+              <a href="https://www.instagram.com/itz_aniketsingh_45" target="_blank" rel="noopener noreferrer"
+                class="social-link cursor-target">Instagram</a>
+            </div>
+            <div class="reveal-up" style="margin-top: 36px;">
+              <a href="./Resume/aniket (2).pdf" download="Aniket_Singh_Resume.pdf"
+                class="btn-outline cursor-target"><svg viewBox='0 0 64 64' width='18' height='18'
+                  style='margin-right:8px; vertical-align:middle;'>
+                  <circle cx='32' cy='32' r='30' fill='#00a4ef' opacity='0.2' />
+                  <path d='M32 16v32M20 36l12 12 12-12' fill='none' stroke='#00a4ef' stroke-width='4'
+                    stroke-linecap='round' />
+                </svg> Download Resume PDF</a>
+            </div>
+          </div>
+
+          <!-- Right Column: Morphing Popover -->
+          <div class="contact-form-wrapper"
+            style="display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; height: 100%; width: 100%;">
+            <div id="contact-popover-container"
+              style="position: relative; width: 100%; max-width: 480px; display: flex; justify-content: flex-end;">
+              <button id="contact-trigger-btn" class="creepy-btn cursor-target" style="border-radius: 16px;">
+                <span class="creepy-base">
+                  <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                  <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                </span>
+                <span class="creepy-cover"
+                  style="border: 1px solid rgba(255, 45, 85, 0.6); color: #fff; background: linear-gradient(135deg, rgba(255,45,85,0.8), rgba(255,45,85,0.2)); backdrop-filter: blur(10px); padding: 18px 40px; border-radius: 16px; font-family: var(--font-heading); font-size: 16px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(255,45,85,0.2);">
+                  <span>Send Message</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 2L11 13"></path>
+                    <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- Morphing Popover -->
+              <div id="contact-popover" class="contact-popover-hidden" style="width: 100%;">
+                <form class="contact-form" id="contact-form" novalidate style="opacity: 0;">
+                  <div class="input-group">
+                    <input type="text" id="name" name="name" placeholder=" " autocomplete="name" aria-describedby="name-error" />
+                    <label for="name">Your Name</label>
+                    <span class="input-error" id="name-error" role="alert">Please enter your name.</span>
+                  </div>
+                  <div class="input-group">
+                    <input type="email" id="email" name="email" placeholder=" " autocomplete="email" aria-describedby="email-error" />
+                    <label for="email">Email Address</label>
+                    <span class="input-error" id="email-error" role="alert">Please enter a valid email address.</span>
+                  </div>
+                  <div class="input-group">
+                    <textarea id="message" name="message" rows="5" placeholder=" " aria-describedby="message-error"></textarea>
+                    <label for="message">Project Details</label>
+                    <span class="input-error" id="message-error" role="alert">Please enter your message.</span>
+                  </div>
+                  <div class="form-actions" style="display: flex; gap: 16px; margin-top: 24px;">
+                    <button type="button" id="contact-close-btn" class="creepy-btn cursor-target"
+                      style="border-radius: 12px; flex-shrink: 0;">
+                      <span class="creepy-base" style="align-items: center; justify-content: center; padding: 0;">
+                        <span class="creepy-eye" style="width: 8px; height: 8px;"><span class="creepy-pupil"
+                            style="width: 4px; height: 4px;"></span></span>
+                        <span class="creepy-eye" style="width: 8px; height: 8px;"><span class="creepy-pupil"
+                            style="width: 4px; height: 4px;"></span></span>
+                      </span>
+                      <span class="creepy-cover btn-outline"
+                        style="padding: 14px; border-radius: 12px; min-height: 48px; min-width: 48px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); border-color: rgba(255,255,255,0.1); margin: 0; border-width: 1px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <line x1="18" y1="6" x2="6" y2="18"></line>
+                          <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                      </span>
+                    </button>
+                    <button type="submit" class="creepy-btn cursor-target" id="submit-btn"
+                      style="flex: 1; border-radius: 12px; min-width: 0; min-height: 48px;">
+                      <span class="creepy-base">
+                        <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                        <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                      </span>
+                      <span class="creepy-cover btn-submit"
+                        style="border-radius: 12px; width: 100%; height: 100%; margin: 0;">
+                        <span class="btn-text">Submit Message</span>
+                        <div class="btn-success-overlay"><svg viewBox='0 0 64 64' width='18' height='18'
+                            style='margin-right:8px; vertical-align:middle;'>
+                            <circle cx='32' cy='32' r='30' fill='#00e676' opacity='0.2' />
+                            <path d='M20 32l8 8 16-16' fill='none' stroke='#00e676' stroke-width='4'
+                              stroke-linecap='round' />
+                          </svg> Sent successfully!</div>
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══ FOOTER ═══ -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-logo">A<span class="dot">.</span>S</div>
+          <p class="footer-tagline">Building AI that matters.<br>From Patna, to the world.</p>
+          <div class="footer-social">
+            <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+              </svg>
+            </a>
+            <a href="https://www.linkedin.com/in/aniketsingh45/" target="_blank" rel="noopener noreferrer"
+              aria-label="LinkedIn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+              </svg>
+            </a>
+            <a href="https://www.instagram.com/itz_aniketsingh_45" target="_blank" rel="noopener noreferrer"
+              aria-label="Instagram">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+              </svg>
+            </a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Navigation</h4>
+          <ul>
+            <li><a href="#about">About</a></li>
+            <li><a href="#experience">Experience</a></li>
+            <li><a href="#skills">Skills</a></li>
+            <li><a href="#certifications">Certifications</a></li>
+            <li><a href="#projects">Projects</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="./Resume/Screenshot 2026-07-23 191219.png" download="Aniket_Singh_Resume.pdf">Download
+                Resume</a></li>
+            <li><a href="mailto:aniketsingh4500@gmail.com">Email Me</a></li>
+            <li><a href="https://github.com/Aniketsingh-45" target="_blank">GitHub Profile</a></li>
+            <li><a href="https://www.linkedin.com/in/aniketsingh45/" target="_blank">LinkedIn</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Status</h4>
+          <ul>
+            <li style="display:flex;align-items:center;gap:8px;color:rgba(240,238,245,0.6);font-size:14px;"><span
+                class="avail-dot"></span> Open to Opportunities</li>
+            <li style="color:rgba(240,238,245,0.6);font-size:14px;"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <path d='M32 10C22 10 14 18 14 28c0 14 18 26 18 26s18-12 18-26c0-10-8-18-18-18z' fill='#ff2d55'
+                  opacity='0.9' />
+                <circle cx='32' cy='28' r='8' fill='#fff' />
+              </svg> Patna, Bihar, India</li>
+            <li style="color:rgba(240,238,245,0.6);font-size:14px;"><svg viewBox='0 0 64 64' width='20' height='20'
+                style='margin-right:8px; vertical-align:middle;'>
+                <path d='M10 26l22-12 22 12-22 12z' fill='#b320ff' opacity='0.9' />
+                <path d='M20 31.5v12c0 4 12 6 12 6s12-2 12-6v-12' fill='none' stroke='#b320ff' stroke-width='4' />
+                <path d='M54 26v16' stroke='#b320ff' stroke-width='4' />
+              </svg> Bihar Engineering Univ.</li>
+          </ul>
+        </div>
+        <div class="footer-col" style="display:flex; flex-direction:column; align-items:center;">
+          <div class="particle-wrapper cursor-target">
+            <div id="portrait-particle-container" class="particle-container"></div>
+          </div>
+          <div class="particle-hint">&uarr; Hover to Interact &uarr;</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-copy">&copy; 2026 Aniket Singh. Crafted with passion &amp; too much caffeine.</p>
+        <button class="back-to-top" id="back-to-top"><svg viewBox='0 0 64 64' width='16' height='16'
+            style='margin-right:8px; vertical-align:middle;'>
+            <circle cx='32' cy='32' r='30' fill='#ff2d55' opacity='0.2' />
+            <path d='M32 48V16M20 28l12-12 12 12' fill='none' stroke='#ff2d55' stroke-width='4'
+              stroke-linecap='round' />
+          </svg> Back to Top</button>
+      </div>
+    </div>
+  </footer>
+  <!-- Morphing Project Dialog -->
+  <div id="project-modal-backdrop"></div>
+  <div id="project-modal">
+    <div class="modal-img-wrapper" id="modal-media-container">
+      <div id="modal-slider"></div>
+      <button id="modal-prev" class="modal-nav-btn cursor-target">&larr;</button>
+      <button id="modal-next" class="modal-nav-btn cursor-target">&rarr;</button>
+    </div>
+    <div class="modal-info">
+      <div class="modal-header">
+        <h3 id="modal-title"></h3>
+        <a href="#" id="modal-link" target="_blank" class="project-link-btn cursor-target">GitHub &nearr;</a>
+      </div>
+      <div id="modal-tags" class="project-tags"></div>
+      <p id="modal-blurb" class="project-blurb"></p>
+      <p id="modal-desc" class="project-desc"></p>
+    </div>
+    <button id="modal-close" class="cursor-target">&times;</button>
+  </div>
+
+  <script type="module" src="./src/vivo-main.js"></script>
+</body>
+
+</html>
