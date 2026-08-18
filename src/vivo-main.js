@@ -1155,7 +1155,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initGithubFetch();
 
   // Initialize Interactive Particles Portrait
-  new InteractiveParticles('portrait-particle-container', './assets/aniket_portrait.jpg');
+  new InteractiveParticles('portrait-particle-container', './assets/profile.jpg');
 
 
 });
