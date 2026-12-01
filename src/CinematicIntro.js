@@ -1,0 +1,856 @@
+// ═══════════════════════════════════════════════════════════════
+// CINEMATIC PRELOADER — Video-Smooth 60FPS Particle & Fog Engine
+// Tight bounding-box sampling + layered depth (backSmoke -> text -> portrait -> foreSmoke)
+// High-contrast vibrant particle colors + warm rAF pre-roll
+// ═══════════════════════════════════════════════════════════════
+
+import gsap from 'gsap';
+import { TIMINGS, PRELOADER_CONFIG } from './introTimeline.js';
+
+export class CinematicIntro {
+  constructor(options = {}) {
+    this.container = document.getElementById('preloader');
+    this.canvas = document.getElementById('intro-canvas');
+    this.fgCanvas = document.getElementById('intro-fg-canvas');
+    this.stage = document.getElementById('intro-stage');
+    this.portrait = document.getElementById('intro-portrait');
+    this.portraitGlow = document.querySelector('.intro-portrait-glow');
+    this.skipBtn = document.getElementById('intro-skip-btn');
+
+    this.onBeforeExit = options.onBeforeExit || (() => {});
+    this.onComplete = options.onComplete || (() => {});
+    this.isCompleted = false;
+
+    if (!this.container || !this.canvas) return;
+
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    this.fgCtx = this.fgCanvas ? this.fgCanvas.getContext('2d', { alpha: true }) : null;
+
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    this.stars = [];
+    this.particles = [];
+    this.backSmokePuffs = [];
+    this.foreSmokePuffs = [];
+
+    // Deterministic GSAP-driven progress uniforms
+    this.assembleProgress = 0; // 0 (scattered) -> 1 (PORTFOLIO locked)
+    this.morphProgress = 0;    // 0 (PORTFOLIO) -> 1 (ANIKET SINGH locked)
+    this.particleAlpha = 0;
+    this.fogSweepAlpha = 0;
+    this.waveTime = 0;
+    this.lastFrameTime = 0;
+    this.phase = 0;
+
+    this.animId = null;
+    this.timeline = null;
+    this.timeouts = [];
+
+    this.skyGradient = null;
+    this.textContrastScrim = null;
+    this.sparkleSprites = {};
+    this.spriteSmokeLight = null;
+    this.spriteSmokeDark = null;
+    this.spriteSmokeDense = null;
+
+    this._onResize = () => this.resize();
+    this._onKeyDown = (e) => {
+      if ((e.code === 'Escape' || e.code === 'Space') && !this.isCompleted) {
+        e.preventDefault();
+        this.exitPreloader();
+      }
+    };
+
+    this.init();
+  }
+
+  fastExit() {
+    this.onBeforeExit();
+    if (this.container) {
+      this.container.style.display = 'none';
+      this.container.style.pointerEvents = 'none';
+    }
+    document.body.style.overflow = '';
+    this.onComplete();
+  }
+
+  init() {
+    document.body.style.overflow = 'hidden';
+
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (!isLocalhost && sessionStorage.getItem('portfolio_intro_seen') === 'true') {
+      this.fastExit();
+      return;
+    }
+
+    this.createSparkleSprites();
+    this.createSmokeSprites();
+    this.resize();
+    this.initStars();
+    this.initSmokePools();
+    this.bindEvents();
+
+    // Decode portrait asynchronously early so emergence at 3.65s is instantaneous
+    if (this.portrait && typeof this.portrait.decode === 'function') {
+      this.portrait.decode().catch(() => {});
+    }
+
+    // Start rendering sky, stars, and waves immediately
+    this.lastFrameTime = performance.now();
+    this.startLoop();
+
+    // Sample particles once Montserrat 900 is ready (max 250ms wait), then warm 2 rAF frames before timeline starts
+    const launchSequence = () => {
+      if (this.isCompleted || this.timeline) return;
+      this.sampleParticles();
+      requestAnimationFrame(() => {
+        if (this.isCompleted || this.timeline) return;
+        requestAnimationFrame(() => {
+          if (!this.isCompleted && !this.timeline) {
+            this.playTimeline();
+          }
+        });
+      });
+    };
+
+    if (document.fonts && document.fonts.load) {
+      Promise.race([
+        document.fonts.load('900 96px "Montserrat"'),
+        new Promise((resolve) => setTimeout(resolve, 250))
+      ]).then(launchSequence).catch(launchSequence);
+    } else {
+      launchSequence();
+    }
+
+    window.addEventListener('resize', this._onResize, { passive: true });
+  }
+
+  createSparkleSprites() {
+    const palette = {
+      white: '#ffffff',
+      warmWhite: '#fff5d6',
+      gold: '#ffd23f',
+      champagne: '#ffbe0b',
+      crimson: '#ff1744',
+      deepRed: '#ff2d55'
+    };
+
+    const size = 14;
+    const half = size / 2;
+    Object.entries(palette).forEach(([key, hex]) => {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const gCtx = c.getContext('2d');
+      const grad = gCtx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.32, hex);
+      grad.addColorStop(0.72, `${hex}66`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      gCtx.fillStyle = grad;
+      gCtx.fillRect(0, 0, size, size);
+      this.sparkleSprites[key] = c;
+    });
+  }
+
+  createSmokeSprites() {
+    const size = 280;
+
+    const buildCloud = (lobes, stopsFn) => {
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const c = off.getContext('2d');
+      lobes.forEach((l) => {
+        const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+        stopsFn(g, l.a);
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+        c.fill();
+      });
+      return off;
+    };
+
+    this.spriteSmokeLight = buildCloud(
+      [
+        { x: size * 0.50, y: size * 0.50, r: size * 0.44, a: 0.36 },
+        { x: size * 0.36, y: size * 0.42, r: size * 0.35, a: 0.26 },
+        { x: size * 0.64, y: size * 0.40, r: size * 0.36, a: 0.28 },
+        { x: size * 0.42, y: size * 0.62, r: size * 0.34, a: 0.22 },
+        { x: size * 0.58, y: size * 0.60, r: size * 0.35, a: 0.24 }
+      ],
+      (g, a) => {
+        g.addColorStop(0, `rgba(225, 225, 238, ${a})`);
+        g.addColorStop(0.42, `rgba(165, 165, 182, ${a * 0.6})`);
+        g.addColorStop(0.76, `rgba(85, 80, 100, ${a * 0.18})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+    );
+
+    this.spriteSmokeDark = buildCloud(
+      [
+        { x: size * 0.50, y: size * 0.50, r: size * 0.45, a: 0.34 },
+        { x: size * 0.40, y: size * 0.42, r: size * 0.35, a: 0.25 },
+        { x: size * 0.60, y: size * 0.45, r: size * 0.36, a: 0.25 }
+      ],
+      (g, a) => {
+        g.addColorStop(0, `rgba(120, 28, 50, ${a})`);
+        g.addColorStop(0.45, `rgba(52, 14, 28, ${a * 0.55})`);
+        g.addColorStop(0.80, `rgba(12, 6, 14, ${a * 0.16})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+    );
+
+    this.spriteSmokeDense = buildCloud(
+      [{ x: size * 0.5, y: size * 0.5, r: size * 0.46, a: 0.38 }],
+      (g, a) => {
+        g.addColorStop(0, `rgba(225, 225, 238, ${a})`);
+        g.addColorStop(0.40, `rgba(160, 160, 178, ${a * 0.52})`);
+        g.addColorStop(0.74, `rgba(80, 75, 95, ${a * 0.20})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+    );
+  }
+
+  resize() {
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+
+    this.canvas.width = Math.floor(this.width * this.dpr);
+    this.canvas.height = Math.floor(this.height * this.dpr);
+    this.canvas.style.width = `${this.width}px`;
+    this.canvas.style.height = `${this.height}px`;
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.scale(this.dpr, this.dpr);
+
+    const grad = this.ctx.createRadialGradient(
+      this.width * 0.5, this.height * 0.42, 60,
+      this.width * 0.5, this.height * 0.50, Math.max(this.width, this.height) * 0.82
+    );
+    grad.addColorStop(0, '#14020c');
+    grad.addColorStop(0.40, '#050008');
+    grad.addColorStop(1, '#020004');
+    this.skyGradient = grad;
+
+    // Subtle dark vignette behind the text band (y = 0.44h) so typography stays ultra-contrasty over smoke
+    const textCenterY = this.height * 0.44;
+    const scrim = this.ctx.createLinearGradient(0, textCenterY - 95, 0, textCenterY + 95);
+    scrim.addColorStop(0, 'rgba(5, 0, 8, 0)');
+    scrim.addColorStop(0.5, 'rgba(5, 0, 8, 0.58)');
+    scrim.addColorStop(1, 'rgba(5, 0, 8, 0)');
+    this.textContrastScrim = scrim;
+
+    if (this.fgCanvas && this.fgCtx) {
+      this.fgCanvas.width = Math.floor(this.width * this.dpr);
+      this.fgCanvas.height = Math.floor(this.height * this.dpr);
+      this.fgCanvas.style.width = `${this.width}px`;
+      this.fgCanvas.style.height = `${this.height}px`;
+      this.fgCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.fgCtx.scale(this.dpr, this.dpr);
+    }
+
+    if (this.particles.length > 0) {
+      this.sampleParticles(true);
+    }
+  }
+
+  initStars() {
+    const count = Math.min(200, Math.floor((this.width * this.height) / 6500));
+    this.stars = [];
+    for (let i = 0; i < count; i++) {
+      this.stars.push({
+        x: Math.random() * this.width,
+        y: Math.random() * (this.height * 0.60),
+        size: Math.random() * 1.4 + 0.6,
+        baseAlpha: Math.random() * 0.55 + 0.35,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 2.5 + 1.2,
+        color: Math.random() > 0.82 ? '#ffd782' : '#ffffff'
+      });
+    }
+  }
+
+  initSmokePools() {
+    const w = this.width;
+    const h = this.height;
+    const isMobile = w < 768;
+
+    this.backSmokePuffs = [];
+    const backCount = isMobile ? 22 : 34;
+    for (let i = 0; i < backCount; i++) {
+      this.backSmokePuffs.push(this.createPuff(w, h, false));
+    }
+
+    this.foreSmokePuffs = [];
+    const foreCount = isMobile ? 16 : 24;
+    for (let i = 0; i < foreCount; i++) {
+      this.foreSmokePuffs.push(this.createPuff(w, h, true));
+    }
+  }
+
+  createPuff(w, h, isForeground = false) {
+    const type = Math.random();
+    const spriteType = type > 0.45 ? 'light' : (type > 0.20 ? 'dense' : 'dark');
+    // Foreground fog hugs bottom shoulders & lower chest so ANIKET SINGH stays crystal clear
+    const spawnY = isForeground
+      ? h * (0.76 + Math.random() * 0.22)
+      : h * (0.64 + Math.random() * 0.28);
+
+    return {
+      x: w * 0.5 + (Math.random() - 0.5) * (w * (isForeground ? 0.90 : 0.75)),
+      y: spawnY,
+      vy: isForeground ? -(Math.random() * 90 + 50) : -(Math.random() * 130 + 75),
+      vx: (Math.random() - 0.5) * 85,
+      radius: Math.random() * 100 + 90,
+      maxRadius: Math.random() * 320 + 230,
+      growthRate: Math.random() * 95 + 65,
+      alpha: 0,
+      maxAlpha: isForeground ? (Math.random() * 0.34 + 0.22) : (Math.random() * 0.34 + 0.20),
+      spriteType,
+      active: false,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.45,
+      isForeground
+    };
+  }
+
+  recyclePuff(puff, w, h) {
+    puff.y = puff.isForeground ? h * (0.78 + Math.random() * 0.20) : h * (0.68 + Math.random() * 0.24);
+    puff.x = w * 0.5 + (Math.random() - 0.5) * (w * (puff.isForeground ? 0.90 : 0.75));
+    puff.radius = Math.random() * 100 + 90;
+    puff.alpha = 0;
+    puff.vy = puff.isForeground ? -(Math.random() * 90 + 50) : -(Math.random() * 130 + 75);
+    puff.vx = (Math.random() - 0.5) * 85;
+    puff.angle = Math.random() * Math.PI * 2;
+  }
+
+  // Tight bounding-box offscreen text sampling (4x faster than scanning full w*h)
+  sampleText(text, fontSize, isPortfolio = false) {
+    const w = this.width;
+    const bandHeight = Math.ceil(fontSize * 1.9);
+    const centerY = this.height * 0.44;
+    const topY = Math.round(centerY - bandHeight / 2);
+
+    const off = document.createElement('canvas');
+    const offCtx = off.getContext('2d');
+    off.width = w;
+    off.height = bandHeight;
+
+    offCtx.fillStyle = '#ffffff';
+    offCtx.textAlign = 'center';
+    offCtx.textBaseline = 'middle';
+    offCtx.font = `900 ${fontSize}px "Montserrat", "Arial Black", sans-serif`;
+
+    try {
+      offCtx.letterSpacing = this.width < 768 ? (isPortfolio ? '8px' : '4px') : (isPortfolio ? '16px' : '8px');
+    } catch (e) {}
+
+    offCtx.fillText(text, w / 2, bandHeight / 2);
+
+    const imgData = offCtx.getImageData(0, 0, w, bandHeight).data;
+    const coords = [];
+    const isMobile = this.width < 768;
+    // Dense crisp sampling so letters look bold, solid, and high-contrast
+    const step = isMobile ? 3.2 : 2.8;
+
+    let splitX = w / 2;
+    if (!isPortfolio) {
+      const aniketWidth = offCtx.measureText('ANIKET').width;
+      const totalWidth = offCtx.measureText('ANIKET SINGH').width;
+      const startX = (w - totalWidth) / 2;
+      splitX = startX + aniketWidth + (fontSize * 0.15);
+    }
+
+    for (let y = 0; y < bandHeight; y += step) {
+      for (let x = 0; x < w; x += step) {
+        const idx = (Math.floor(y) * w + Math.floor(x)) * 4;
+        if (imgData[idx + 3] > 105) {
+          const isSurname = !isPortfolio && x >= splitX;
+          coords.push({
+            x: x + (Math.random() - 0.5) * 1.1,
+            y: topY + y + (Math.random() - 0.5) * 1.1,
+            isSurname
+          });
+        }
+      }
+    }
+
+    coords.sort((a, b) => a.x - b.x);
+    return coords;
+  }
+
+  sampleParticles(resizeOnly = false) {
+    const isMobile = this.width < 768;
+    const fontPortfolio = isMobile ? Math.min(this.width * 0.16, 72) : Math.min(this.width * 0.10, 114);
+    const fontName = isMobile ? Math.min(this.width * 0.14, 58) : Math.min(this.width * 0.086, 96);
+
+    const portfolioPts = this.sampleText('PORTFOLIO', fontPortfolio, true);
+    const namePts = this.sampleText(PRELOADER_CONFIG.name, fontName, false);
+    const total = Math.max(portfolioPts.length, namePts.length, 950);
+
+    // Rich, saturated high-contrast palettes
+    const goldPalette = [
+      { key: 'white', hex: '#ffffff' },
+      { key: 'warmWhite', hex: '#fff4cf' },
+      { key: 'gold', hex: '#ffd23f' },
+      { key: 'champagne', hex: '#ffbe0b' }
+    ];
+    const nameWhitePalette = [
+      { key: 'white', hex: '#ffffff' },
+      { key: 'white', hex: '#ffffff' },
+      { key: 'warmWhite', hex: '#f8f6ff' }
+    ];
+    const nameCrimsonPalette = [
+      { key: 'crimson', hex: '#ff1744' },
+      { key: 'deepRed', hex: '#ff2d55' }
+    ];
+
+    if (resizeOnly && this.particles.length > 0) {
+      this.particles.forEach((p, i) => {
+        const p1 = portfolioPts[i % portfolioPts.length] || { x: this.width / 2, y: this.height * 0.44 };
+        const p2 = namePts[i % namePts.length] || { x: this.width / 2, y: this.height * 0.44, isSurname: false };
+        p.pX = p1.x; p.pY = p1.y;
+        p.nX = p2.x; p.nY = p2.y;
+        p.isSurname = p2.isSurname || false;
+        const nc = p.isSurname
+          ? nameCrimsonPalette[i % nameCrimsonPalette.length]
+          : nameWhitePalette[i % nameWhitePalette.length];
+        p.nameColor = nc.hex;
+        p.nameKey = nc.key;
+      });
+      return;
+    }
+
+    this.particles = [];
+    const cx = this.width / 2;
+    const cy = this.height * 0.44;
+
+    for (let i = 0; i < total; i++) {
+      const p1 = portfolioPts[i % portfolioPts.length] || { x: cx, y: cy };
+      const p2 = namePts[i % namePts.length] || { x: cx, y: cy, isSurname: false };
+
+      // Tighter organic scatter radius (45-145px) for instant, silky assembly without erratic leaps
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 45 + Math.random() * 105;
+      const startX = p1.x + Math.cos(angle) * radius;
+      const startY = p1.y + Math.sin(angle) * radius * 0.65;
+
+      const arcAngle = Math.random() * Math.PI * 2;
+      const arcDist = 28 + Math.random() * 75;
+
+      const gc = goldPalette[Math.floor(Math.random() * goldPalette.length)];
+      const nc = p2.isSurname
+        ? nameCrimsonPalette[Math.floor(Math.random() * nameCrimsonPalette.length)]
+        : nameWhitePalette[Math.floor(Math.random() * nameWhitePalette.length)];
+
+      const hasSparkleHalo = (i % 7 === 0);
+
+      this.particles.push({
+        sX: startX,
+        sY: startY,
+        swirlDir: (Math.random() > 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.45),
+        pX: p1.x,
+        pY: p1.y,
+        nX: p2.x,
+        nY: p2.y,
+        arcX: Math.cos(arcAngle) * arcDist,
+        arcY: Math.sin(arcAngle) * arcDist * 0.65 - 12,
+        isSurname: p2.isSurname || false,
+        goldColor: gc.hex,
+        goldKey: gc.key,
+        nameColor: nc.hex,
+        nameKey: nc.key,
+        dotSize: Math.random() * 0.8 + 2.3, // Solid 2.3px-3.1px for crisp bold contrast
+        haloSize: Math.random() * 3 + 6,
+        hasSparkleHalo,
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: Math.random() * 4.0 + 2.5
+      });
+    }
+  }
+
+  playTimeline() {
+    const tl = gsap.timeline();
+    this.timeline = tl;
+
+    // 0.00 - 0.18s: Quick crisp fade-in
+    tl.to(this, {
+      particleAlpha: 1.0,
+      duration: TIMINGS.FADE_IN_END,
+      ease: 'power2.out',
+      onStart: () => { this.phase = 0; }
+    }, TIMINGS.FADE_IN_START);
+
+    // 0.15 - 0.95s: Silky spiral assembly into bold "PORTFOLIO"
+    tl.to(this, {
+      assembleProgress: 1.0,
+      duration: TIMINGS.ASSEMBLE_PORTFOLIO_END - TIMINGS.ASSEMBLE_PORTFOLIO_START,
+      ease: 'power3.out',
+      onStart: () => { this.phase = 1; }
+    }, TIMINGS.ASSEMBLE_PORTFOLIO_START);
+
+    // 1.95 - 2.65s: Smooth curved morph into high-contrast "ANIKET SINGH"
+    tl.to(this, {
+      morphProgress: 1.0,
+      duration: TIMINGS.MORPH_NAME_END - TIMINGS.MORPH_NAME_START,
+      ease: 'power2.inOut',
+      onStart: () => { this.phase = 2; }
+    }, TIMINGS.MORPH_NAME_START);
+
+    // 2.35 - 5.20s: Stage smoke gently begins rising from horizon behind ANIKET SINGH
+    tl.to({}, {
+      duration: TIMINGS.SMOKE_BURST_END - TIMINGS.SMOKE_BURST_START,
+      onStart: () => {
+        this.phase = 4;
+        this.backSmokePuffs.forEach((puff, idx) => {
+          this.timeouts.push(setTimeout(() => { puff.active = true; }, idx * 24));
+        });
+        this.foreSmokePuffs.forEach((puff, idx) => {
+          this.timeouts.push(setTimeout(() => { puff.active = true; }, idx * 28));
+        });
+      }
+    }, TIMINGS.SMOKE_BURST_START);
+
+    // 3.65 - 4.55s: After brief clean pause on "ANIKET SINGH", portrait (me.png) smoothly emerges
+    tl.to({}, {
+      duration: TIMINGS.PORTRAIT_EMERGE_END - TIMINGS.PORTRAIT_EMERGE_START,
+      onStart: () => {
+        this.phase = 5;
+        if (this.stage && this.portrait) {
+          this.stage.style.display = 'flex';
+          gsap.fromTo(this.portrait, {
+            opacity: 0,
+            scale: 0.94,
+            filter: 'blur(6px)'
+          }, {
+            opacity: 1,
+            scale: 1.02,
+            filter: 'blur(0px)',
+            duration: 0.9,
+            ease: 'power2.out'
+          });
+
+          if (this.portraitGlow) {
+            gsap.fromTo(this.portraitGlow, {
+              opacity: 0,
+              scale: 0.8
+            }, {
+              opacity: 0.88,
+              scale: 1.18,
+              duration: 0.95,
+              ease: 'power2.out'
+            });
+          }
+        }
+      }
+    }, TIMINGS.PORTRAIT_EMERGE_START);
+
+    // 5.35 - 6.05s: Smooth exit dissolve into ready main page
+    tl.to(this, {
+      fogSweepAlpha: 1.0,
+      duration: 0.4,
+      ease: 'power2.in'
+    }, TIMINGS.EXIT_START);
+
+    tl.call(() => {
+      this.exitPreloader();
+    }, null, TIMINGS.EXIT_START + 0.25);
+  }
+
+  bindEvents() {
+    if (this.skipBtn) {
+      this.timeouts.push(setTimeout(() => {
+        if (!this.isCompleted) {
+          this.skipBtn.style.opacity = '1';
+          this.skipBtn.style.pointerEvents = 'auto';
+        }
+      }, 750));
+
+      this.skipBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.exitPreloader();
+      });
+    }
+
+    window.addEventListener('keydown', this._onKeyDown);
+  }
+
+  exitPreloader() {
+    if (this.isCompleted) return;
+    this.isCompleted = true;
+
+    this.timeouts.forEach(clearTimeout);
+    this.timeouts = [];
+    if (this.timeline) this.timeline.kill();
+
+    window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('keydown', this._onKeyDown);
+
+    if (this.container) {
+      this.container.style.pointerEvents = 'none';
+    }
+
+    sessionStorage.setItem('portfolio_intro_seen', 'true');
+
+    this.onBeforeExit();
+    document.body.style.overflow = '';
+
+    gsap.to(this.container, {
+      opacity: 0,
+      duration: 0.45,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        if (this.container) this.container.style.display = 'none';
+        if (this.animId) cancelAnimationFrame(this.animId);
+        this.onComplete();
+      }
+    });
+  }
+
+  startLoop() {
+    const render = (now) => {
+      if (this.isCompleted) return;
+
+      const dt = Math.min((now - this.lastFrameTime) / 1000, 0.05) || 0.016;
+      this.lastFrameTime = now;
+      this.waveTime += dt;
+
+      const w = this.width;
+      const h = this.height;
+
+      // 1. Sky background
+      this.ctx.fillStyle = this.skyGradient || '#06000a';
+      this.ctx.fillRect(0, 0, w, h);
+
+      // 2. Stars
+      this.renderStars(this.waveTime);
+
+      // 3. Horizon waves
+      this.renderHorizonWaves();
+
+      // 4. Back stage smoke BEHIND particle text (never washes out letters!)
+      this.renderSmokeLayer(this.ctx, this.backSmokePuffs, false, dt);
+
+      // 5. Subtle contrast scrim behind text line when smoke is active
+      if (this.phase >= 4 && this.textContrastScrim) {
+        const textCenterY = h * 0.44;
+        this.ctx.fillStyle = this.textContrastScrim;
+        this.ctx.fillRect(0, textCenterY - 95, w, 190);
+      }
+
+      // 6. Crisp high-contrast particle typography ABOVE back smoke
+      this.renderParticles(this.waveTime);
+
+      // 7. Foreground rolling mist across lower portrait/shoulders
+      this.renderSmokeLayer(this.fgCtx, this.foreSmokePuffs, true, dt);
+
+      // 8. Exit fog sweep
+      if (this.fogSweepAlpha > 0) {
+        this.ctx.fillStyle = `rgba(10, 2, 8, ${this.fogSweepAlpha * 0.6})`;
+        this.ctx.fillRect(0, 0, w, h);
+      }
+
+      this.animId = requestAnimationFrame(render);
+    };
+    this.animId = requestAnimationFrame(render);
+  }
+
+  renderStars(timeSec) {
+    for (let i = 0; i < this.stars.length; i++) {
+      const s = this.stars[i];
+      const twinkle = 0.65 + 0.35 * Math.sin(timeSec * s.speed + s.phase);
+      this.ctx.globalAlpha = s.baseAlpha * twinkle;
+      this.ctx.fillStyle = s.color;
+      this.ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+    this.ctx.globalAlpha = 1.0;
+  }
+
+  renderHorizonWaves() {
+    const w = this.width;
+    const h = this.height;
+    const t = this.waveTime;
+
+    const layers = [
+      {
+        baseY: h * 0.58, amp1: 15, amp2: 7, freq1: 0.0020, freq2: 0.0044, speed: 0.32,
+        fillTop: 'rgba(20, 4, 16, 0.85)', fillBot: 'rgba(6, 0, 10, 0.96)', rimColor: 'rgba(255, 255, 255, 0.07)'
+      },
+      {
+        baseY: h * 0.70, amp1: 21, amp2: 11, freq1: 0.0017, freq2: 0.0036, speed: 0.45,
+        fillTop: 'rgba(18, 2, 14, 0.90)', fillBot: 'rgba(5, 0, 8, 0.98)', rimColor: 'rgba(255, 45, 85, 0.11)'
+      },
+      {
+        baseY: h * 0.82, amp1: 26, amp2: 14, freq1: 0.0013, freq2: 0.0028, speed: 0.56,
+        fillTop: 'rgba(10, 1, 10, 0.94)', fillBot: 'rgba(3, 0, 5, 1)', rimColor: 'rgba(220, 210, 235, 0.08)'
+      }
+    ];
+
+    const step = 18;
+    for (let idx = 0; idx < layers.length; idx++) {
+      const layer = layers[idx];
+
+      const grad = this.ctx.createLinearGradient(0, layer.baseY - layer.amp1, 0, h);
+      grad.addColorStop(0, layer.fillTop);
+      grad.addColorStop(1, layer.fillBot);
+      this.ctx.fillStyle = grad;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, h);
+      for (let x = 0; x <= w + step; x += step) {
+        const y = layer.baseY +
+          Math.sin(x * layer.freq1 + t * layer.speed + idx * 1.6) * layer.amp1 +
+          Math.sin(x * layer.freq2 - t * layer.speed * 0.7) * layer.amp2;
+        this.ctx.lineTo(x, y);
+      }
+      this.ctx.lineTo(w, h);
+      this.ctx.closePath();
+      this.ctx.fill();
+
+      this.ctx.strokeStyle = layer.rimColor;
+      this.ctx.lineWidth = 1.1;
+      this.ctx.beginPath();
+      for (let x = 0; x <= w + step; x += step) {
+        const y = layer.baseY +
+          Math.sin(x * layer.freq1 + t * layer.speed + idx * 1.6) * layer.amp1 +
+          Math.sin(x * layer.freq2 - t * layer.speed * 0.7) * layer.amp2;
+        if (x === 0) this.ctx.moveTo(0, y);
+        else this.ctx.lineTo(x, y);
+      }
+      this.ctx.stroke();
+    }
+  }
+
+  getSmokeSprite(type) {
+    if (type === 'dark') return this.spriteSmokeDark;
+    if (type === 'dense') return this.spriteSmokeDense;
+    return this.spriteSmokeLight;
+  }
+
+  renderSmokeLayer(targetCtx, puffs, isForeground, dt) {
+    if (!targetCtx || this.phase < 4) {
+      if (isForeground && targetCtx) targetCtx.clearRect(0, 0, this.width, this.height);
+      return;
+    }
+
+    if (isForeground) {
+      targetCtx.clearRect(0, 0, this.width, this.height);
+    }
+
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'screen';
+
+    const w = this.width;
+    const h = this.height;
+
+    for (let i = 0; i < puffs.length; i++) {
+      const puff = puffs[i];
+      if (!puff.active) continue;
+
+      puff.y += puff.vy * dt;
+      puff.x += puff.vx * dt;
+      puff.angle += puff.spin * dt;
+      puff.radius += puff.growthRate * dt;
+
+      if (puff.radius < puff.maxRadius * 0.55) {
+        puff.alpha = Math.min(puff.maxAlpha, puff.alpha + 1.8 * dt);
+      } else {
+        puff.alpha = Math.max(0, puff.alpha - 0.25 * dt);
+        if (puff.alpha <= 0.01 && this.phase >= 4 && this.phase < 6) {
+          this.recyclePuff(puff, w, h);
+        }
+      }
+
+      if (puff.alpha > 0.01) {
+        targetCtx.save();
+        targetCtx.globalAlpha = puff.alpha;
+        targetCtx.translate(puff.x, puff.y);
+        targetCtx.rotate(puff.angle);
+
+        const sprite = this.getSmokeSprite(puff.spriteType);
+        const diam = puff.radius * 2;
+        targetCtx.drawImage(sprite, -puff.radius, -puff.radius, diam, diam);
+        targetCtx.restore();
+      }
+    }
+
+    targetCtx.restore();
+  }
+
+  renderParticles(timeSec) {
+    if (this.particleAlpha <= 0 || this.particles.length === 0) return;
+
+    const aProg = this.assembleProgress;
+    const mProg = this.morphProgress;
+    const swirlAmt = (1 - aProg) * 0.55;
+    const scatterArc = Math.sin(mProg * Math.PI);
+    const cosS = Math.cos(swirlAmt);
+    const sinS = Math.sin(swirlAmt);
+    const isMorphColorSwitched = mProg > 0.35;
+
+    this.ctx.save();
+    this.ctx.globalAlpha = this.particleAlpha;
+
+    const count = this.particles.length;
+    const sparkles = [];
+    let lastColor = '';
+
+    for (let i = 0; i < count; i++) {
+      const p = this.particles[i];
+
+      let x1, y1;
+      if (aProg >= 0.999) {
+        x1 = p.pX;
+        y1 = p.pY;
+      } else {
+        const dx = p.sX - p.pX;
+        const dy = p.sY - p.pY;
+        const rx = dx * cosS - dy * sinS * p.swirlDir;
+        const ry = dx * sinS * p.swirlDir + dy * cosS;
+        x1 = p.pX + rx * (1 - aProg);
+        y1 = p.pY + ry * (1 - aProg);
+      }
+
+      let x, y;
+      if (mProg <= 0.001) {
+        x = x1;
+        y = y1;
+      } else if (mProg >= 0.999) {
+        x = p.nX;
+        y = p.nY;
+      } else {
+        x = x1 + (p.nX - x1) * mProg + p.arcX * scatterArc;
+        y = y1 + (p.nY - y1) * mProg + p.arcY * scatterArc;
+      }
+
+      const color = isMorphColorSwitched ? p.nameColor : p.goldColor;
+      if (color !== lastColor) {
+        this.ctx.fillStyle = color;
+        lastColor = color;
+      }
+
+      const d = p.dotSize;
+      this.ctx.fillRect(x - d * 0.5, y - d * 0.5, d, d);
+
+      if (p.hasSparkleHalo) {
+        sparkles.push(p, x, y);
+      }
+    }
+
+    for (let i = 0; i < sparkles.length; i += 3) {
+      const p = sparkles[i];
+      const sx = sparkles[i + 1];
+      const sy = sparkles[i + 2];
+      const shimmer = 0.60 + 0.40 * Math.sin(timeSec * p.twinkleSpeed + p.twinklePhase);
+      this.ctx.globalAlpha = shimmer * this.particleAlpha;
+      const key = isMorphColorSwitched ? p.nameKey : p.goldKey;
+      const hs = p.haloSize;
+      this.ctx.drawImage(this.sparkleSprites[key], sx - hs * 0.5, sy - hs * 0.5, hs, hs);
+    }
+
+    this.ctx.restore();
+  }
+}
