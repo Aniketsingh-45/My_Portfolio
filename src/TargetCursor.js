@@ -29,13 +29,12 @@ const getContainingBlockOffset = block => {
 
 export default class TargetCursor {
   constructor(options = {}) {
-    this.targetSelector = options.targetSelector || '.cursor-target';
-    this.spinDuration = options.spinDuration || 2;
+    this.targetSelector = options.targetSelector || 'a, button, .cursor-target';
+    this.spinDuration = options.spinDuration || 3;
     this.hideDefaultCursor = options.hideDefaultCursor !== false;
     this.hoverDuration = options.hoverDuration || 0.2;
-    this.parallaxOn = options.parallaxOn !== false;
-    this.cursorColor = options.cursorColor || '#ffffff';
-    this.cursorColorOnTarget = options.cursorColorOnTarget;
+    this.cursorColor = options.cursorColor || '#00ffff';
+    this.cursorColorOnTarget = options.cursorColorOnTarget || '#ff2d55';
 
     this.constants = { borderWidth: 3, cornerSize: 12 };
 
@@ -43,8 +42,11 @@ export default class TargetCursor {
     if (this.isMobile) return;
 
     this.isActive = false;
+    this.hasMoved = false;
     this.activeStrength = { current: 0 };
     this.targetCornerPositions = null;
+    this.mouseX = window.innerWidth / 2;
+    this.mouseY = window.innerHeight / 2;
 
     this.createElements();
     this.init();
@@ -83,13 +85,58 @@ export default class TargetCursor {
 
   moveCursor(x, y) {
     if (!this.wrapper) return;
+    this.mouseX = x;
+    this.mouseY = y;
+
+    const preloader = document.getElementById('preloader');
+    const preloaderActive = preloader && preloader.style.display !== 'none' && preloader.style.pointerEvents !== 'none';
+    if (preloaderActive) {
+      this.wrapper.style.opacity = '0';
+      return;
+    }
+
+    if (!this.hasMoved) {
+      this.hasMoved = true;
+      gsap.to(this.wrapper, { opacity: 1, duration: 0.2, overwrite: 'auto' });
+    } else if (this.wrapper.style.opacity === '0') {
+      this.wrapper.style.opacity = '1';
+    }
+
     const { x: offsetX, y: offsetY } = getContainingBlockOffset(this.containingBlock);
-    gsap.to(this.wrapper, {
+
+    // Instant zero-lag tracking to exact mouse pointer
+    gsap.set(this.wrapper, {
       x: x - offsetX,
-      y: y - offsetY,
-      duration: 0.1,
-      ease: 'power3.out'
+      y: y - offsetY
     });
+
+    // Active target boundary check: release immediately if mouse moves outside
+    if (this.activeTarget) {
+      const rect = this.activeTarget.getBoundingClientRect();
+      const margin = 8;
+      if (
+        x < rect.left - margin ||
+        x > rect.right + margin ||
+        y < rect.top - margin ||
+        y > rect.bottom + margin
+      ) {
+        if (this.currentLeaveHandler) {
+          this.currentLeaveHandler();
+        }
+      } else {
+        this.updateCornerPositions(rect, offsetX, offsetY);
+      }
+    }
+  }
+
+  updateCornerPositions(rect, offsetX, offsetY) {
+    const { borderWidth, cornerSize } = this.constants;
+    this.targetCornerPositions = [
+      { x: rect.left - borderWidth - offsetX, y: rect.top - borderWidth - offsetY },
+      { x: rect.right + borderWidth - cornerSize - offsetX, y: rect.top - borderWidth - offsetY },
+      { x: rect.right + borderWidth - cornerSize - offsetX, y: rect.bottom + borderWidth - cornerSize - offsetY },
+      { x: rect.left - borderWidth - offsetX, y: rect.bottom + borderWidth - cornerSize - offsetY }
+    ];
   }
 
   init() {
@@ -109,14 +156,13 @@ export default class TargetCursor {
     gsap.set(this.wrapper, {
       xPercent: -50,
       yPercent: -50,
-      x: window.innerWidth / 2 - initialOffset.x,
-      y: window.innerHeight / 2 - initialOffset.y
+      x: this.mouseX - initialOffset.x,
+      y: this.mouseY - initialOffset.y
     });
 
-    this.spinTl = gsap
-      .timeline({ repeat: -1 })
-      .to(this.wrapper, { rotation: '+=360', duration: this.spinDuration, ease: 'none' });
+    this.startSpin();
 
+    // 60fps corner position update when hovering over target
     this.tickerFn = () => {
       if (!this.targetCornerPositions || !this.wrapper || !this.corners.length) return;
       const strength = this.activeStrength.current;
@@ -135,94 +181,72 @@ export default class TargetCursor {
         const finalX = currentX + (targetX - currentX) * strength;
         const finalY = currentY + (targetY - currentY) * strength;
 
-        const duration = strength >= 0.99 ? (this.parallaxOn ? 0.2 : 0) : 0.05;
-
-        gsap.to(corner, {
-          x: finalX,
-          y: finalY,
-          duration: duration,
-          ease: duration === 0 ? 'none' : 'power1.out',
-          overwrite: 'auto'
-        });
+        gsap.set(corner, { x: finalX, y: finalY });
       });
     };
 
     this.moveHandler = e => this.moveCursor(e.clientX, e.clientY);
-    window.addEventListener('mousemove', this.moveHandler);
+    window.addEventListener('mousemove', this.moveHandler, { passive: true });
 
     this.scrollHandler = () => {
       if (!this.activeTarget || !this.wrapper) return;
       const { x: offsetX, y: offsetY } = getOffset();
-      const mouseX = gsap.getProperty(this.wrapper, 'x') + offsetX;
-      const mouseY = gsap.getProperty(this.wrapper, 'y') + offsetY;
       const rect = this.activeTarget.getBoundingClientRect();
-      const isStillOverTarget = 
-        mouseX >= rect.left && mouseX <= rect.right &&
-        mouseY >= rect.top && mouseY <= rect.bottom;
-      if (!isStillOverTarget && this.currentLeaveHandler) {
+      const isStillOver =
+        this.mouseX >= rect.left && this.mouseX <= rect.right &&
+        this.mouseY >= rect.top && this.mouseY <= rect.bottom;
+      if (!isStillOver && this.currentLeaveHandler) {
         this.currentLeaveHandler();
+      } else if (isStillOver) {
+        this.updateCornerPositions(rect, offsetX, offsetY);
       }
     };
     window.addEventListener('scroll', this.scrollHandler, { passive: true });
 
     this.mouseDownHandler = () => {
-      if (!this.dot) return;
-      gsap.to(this.dot, { scale: 0.7, duration: 0.3 });
-      gsap.to(this.wrapper, { scale: 0.9, duration: 0.2 });
+      if (!this.wrapper) return;
+      gsap.to(this.wrapper, { scale: 0.85, duration: 0.12, ease: 'power2.out' });
+      if (this.dot) gsap.to(this.dot, { scale: 0.7, duration: 0.12 });
     };
 
     this.mouseUpHandler = () => {
-      if (!this.dot) return;
-      gsap.to(this.dot, { scale: 1, duration: 0.3 });
-      gsap.to(this.wrapper, { scale: 1, duration: 0.2 });
+      if (!this.wrapper) return;
+      gsap.to(this.wrapper, { scale: 1, duration: 0.2, ease: 'back.out(2)' });
+      if (this.dot) gsap.to(this.dot, { scale: 1, duration: 0.2 });
     };
 
     window.addEventListener('mousedown', this.mouseDownHandler);
     window.addEventListener('mouseup', this.mouseUpHandler);
 
     this.enterHandler = e => {
-      const directTarget = e.target;
-      const allTargets = [];
-      let current = directTarget;
+      let current = e.target;
+      let target = null;
       while (current && current !== document.body) {
-        if (current.matches(this.targetSelector)) {
-          allTargets.push(current);
+        if (current.matches && current.matches(this.targetSelector)) {
+          target = current;
+          break;
         }
         current = current.parentElement;
       }
-      const target = allTargets[0] || null;
+
       if (!target || !this.wrapper || !this.corners.length) return;
       if (this.activeTarget === target) return;
       if (this.activeTarget) this.cleanupTarget(this.activeTarget);
-      if (this.resumeTimeout) {
-        clearTimeout(this.resumeTimeout);
-        this.resumeTimeout = null;
-      }
 
       this.activeTarget = target;
       this.corners.forEach(corner => gsap.killTweensOf(corner, 'x,y'));
 
-      gsap.killTweensOf(this.wrapper, 'rotation');
       if (this.spinTl) this.spinTl.pause();
-      gsap.set(this.wrapper, { rotation: 0 });
+      gsap.to(this.wrapper, { rotation: 0, duration: 0.15, ease: 'power2.out' });
 
       if (this.cursorColorOnTarget) {
-        gsap.to(this.corners, { borderColor: this.cursorColorOnTarget, duration: 0.15, ease: 'power2.out' });
-        gsap.to(this.dot, { backgroundColor: this.cursorColorOnTarget, duration: 0.15, ease: 'power2.out' });
+        gsap.to(this.corners, { borderColor: this.cursorColorOnTarget, duration: 0.15 });
+        gsap.to(this.dot, { backgroundColor: this.cursorColorOnTarget, duration: 0.15 });
       }
 
       const rect = target.getBoundingClientRect();
-      const { borderWidth, cornerSize } = this.constants;
       const { x: offsetX, y: offsetY } = getOffset();
-      const cursorX = gsap.getProperty(this.wrapper, 'x');
-      const cursorY = gsap.getProperty(this.wrapper, 'y');
-
-      this.targetCornerPositions = [
-        { x: rect.left - borderWidth - offsetX, y: rect.top - borderWidth - offsetY },
-        { x: rect.right + borderWidth - cornerSize - offsetX, y: rect.top - borderWidth - offsetY },
-        { x: rect.right + borderWidth - cornerSize - offsetX, y: rect.bottom + borderWidth - cornerSize - offsetY },
-        { x: rect.left - borderWidth - offsetX, y: rect.bottom + borderWidth - cornerSize - offsetY }
-      ];
+      this.updateCornerPositions(rect, offsetX, offsetY);
 
       this.isActive = true;
       gsap.ticker.add(this.tickerFn);
@@ -233,29 +257,17 @@ export default class TargetCursor {
         ease: 'power2.out'
       });
 
-      this.corners.forEach((corner, i) => {
-        gsap.to(corner, {
-          x: this.targetCornerPositions[i].x - cursorX,
-          y: this.targetCornerPositions[i].y - cursorY,
-          duration: 0.2,
-          ease: 'power2.out'
-        });
-      });
-
       const leaveHandler = () => {
         gsap.ticker.remove(this.tickerFn);
         this.isActive = false;
         this.targetCornerPositions = null;
         gsap.set(this.activeStrength, { current: 0, overwrite: true });
-        this.activeTarget = null;
 
         if (this.cursorColorOnTarget) {
-          gsap.to(this.corners, { borderColor: this.cursorColor, duration: 0.15, ease: 'power2.out' });
-          gsap.to(this.dot, { backgroundColor: this.cursorColor, duration: 0.15, ease: 'power2.out' });
+          gsap.to(this.corners, { borderColor: this.cursorColor, duration: 0.15 });
+          gsap.to(this.dot, { backgroundColor: this.cursorColor, duration: 0.15 });
         }
 
-        const corners = this.corners;
-        gsap.killTweensOf(corners, 'x,y');
         const { cornerSize } = this.constants;
         const positions = [
           { x: -cornerSize * 1.5, y: -cornerSize * 1.5 },
@@ -263,42 +275,45 @@ export default class TargetCursor {
           { x: cornerSize * 0.5, y: cornerSize * 0.5 },
           { x: -cornerSize * 1.5, y: cornerSize * 0.5 }
         ];
-        const tl = gsap.timeline();
-        corners.forEach((corner, index) => {
-          tl.to(corner, { x: positions[index].x, y: positions[index].y, duration: 0.3, ease: 'power3.out' }, 0);
+
+        this.corners.forEach((corner, index) => {
+          gsap.to(corner, {
+            x: positions[index].x,
+            y: positions[index].y,
+            duration: 0.25,
+            ease: 'power2.out',
+            overwrite: 'auto'
+          });
         });
 
-        this.resumeTimeout = setTimeout(() => {
-          if (!this.activeTarget && this.wrapper && this.spinTl) {
-            const currentRotation = gsap.getProperty(this.wrapper, 'rotation');
-            const normalizedRotation = currentRotation % 360;
-            this.spinTl.kill();
-            this.spinTl = gsap.timeline({ repeat: -1 }).to(this.wrapper, { rotation: '+=360', duration: this.spinDuration, ease: 'none' });
-            gsap.to(this.wrapper, {
-              rotation: normalizedRotation + 360,
-              duration: this.spinDuration * (1 - normalizedRotation / 360),
-              ease: 'none',
-              onComplete: () => { this.spinTl.restart(); }
-            });
-          }
-          this.resumeTimeout = null;
-        }, 50);
-
+        this.startSpin();
         this.cleanupTarget(target);
+        this.activeTarget = null;
       };
 
       this.currentLeaveHandler = leaveHandler;
-      target.addEventListener('mouseleave', leaveHandler);
+      target.addEventListener('mouseleave', leaveHandler, { once: true });
     };
 
     window.addEventListener('mouseover', this.enterHandler, { passive: true });
 
-    this.resizeHandler = () => { this.containingBlock = getContainingBlock(this.wrapper); };
-    window.addEventListener('resize', this.resizeHandler);
+    this.resizeHandler = () => {
+      this.containingBlock = getContainingBlock(this.wrapper);
+    };
+    window.addEventListener('resize', this.resizeHandler, { passive: true });
+  }
+
+  startSpin() {
+    if (this.spinTl) this.spinTl.kill();
+    this.spinTl = gsap.timeline({ repeat: -1 }).to(this.wrapper, {
+      rotation: '+=360',
+      duration: this.spinDuration,
+      ease: 'none'
+    });
   }
 
   cleanupTarget(target) {
-    if (this.currentLeaveHandler) {
+    if (this.currentLeaveHandler && target) {
       target.removeEventListener('mouseleave', this.currentLeaveHandler);
     }
     this.currentLeaveHandler = null;
