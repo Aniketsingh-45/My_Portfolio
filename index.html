@@ -15,6 +15,8 @@
   <meta name="twitter:description" content="Building AI that matters. From Patna, Bihar, India." />
   <meta name="theme-color" content="#06000a" />
   <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="preload" as="image" href="/me.png" />
+  <link rel="preload" as="image" href="./vivo/frame_000001.jpg" />
   <title>Aniket Singh | AI/ML Engineer</title>
   <link rel="stylesheet" href="./src/vivo-portfolio.css" />
   <link rel="stylesheet" href="./src/vengence-music-player.css" />
@@ -26,7 +28,6 @@
 
   <!-- Fixed canvas layers (behind everything) -->
   <canvas id="frame-canvas"></canvas>
-  <div id="canvas-overlay"></div>
   <div id="canvas-grain"></div>
 
   <!-- Glow orbs -->
@@ -58,54 +59,23 @@
     </div>
   </div>
 
-  <!-- Preloader -->
-  <div id="preloader">
-    <canvas id="fire-canvas"></canvas>
+  <!-- Cinematic Particle Preloader (Loading Screen Only) -->
+  <div id="preloader" class="cinematic-preloader">
+    <canvas id="intro-canvas"></canvas>
 
-    <!-- Orbital rings behind cube -->
-    <div class="preloader-orbit-ring preloader-orbit-1"></div>
-    <div class="preloader-orbit-ring preloader-orbit-2"></div>
-    <div class="preloader-orbit-ring preloader-orbit-3"></div>
-
-    <!-- Cube -->
-    <div class="cube-container">
-      <div id="loader-cube"></div>
+    <!-- Center Stage: Cutout Portrait & Rim Glow -->
+    <div class="intro-stage" id="intro-stage">
+      <div class="intro-portrait-glow"></div>
+      <img src="/me.png" alt="Aniket Singh" id="intro-portrait" class="intro-portrait" />
     </div>
 
-    <!-- Circular progress ring around cube -->
-    <svg class="preloader-progress-ring" viewBox="0 0 200 200">
-      <circle class="progress-ring-bg" cx="100" cy="100" r="90" />
-      <circle id="progress-ring-fill" class="progress-ring-fill" cx="100" cy="100" r="90" />
-    </svg>
+    <!-- Foreground Volumetric Fog Layer (Curls in front of portrait & sweeps on exit) -->
+    <canvas id="intro-fg-canvas"></canvas>
 
-    <!-- Percentage counter -->
-    <div id="preloader-pct" class="preloader-pct">0</div>
-
-    <!-- Name reveal -->
-    <div id="loader-name">
-      <span style="animation-delay:0.00s">A</span><span style="animation-delay:0.06s">N</span><span
-        style="animation-delay:0.12s">I</span><span style="animation-delay:0.18s">K</span><span
-        style="animation-delay:0.24s">E</span><span style="animation-delay:0.30s">T</span>
-      <span style="animation-delay:0.36s">&nbsp;</span>
-      <span style="animation-delay:0.42s">S</span><span style="animation-delay:0.48s">I</span><span
-        style="animation-delay:0.54s">N</span><span style="animation-delay:0.60s">G</span><span
-        style="animation-delay:0.66s">H</span>
+    <!-- Minimal Subtle HUD Overlay (Skip button only) -->
+    <div class="intro-hud" id="intro-hud">
+      <button class="intro-skip-btn" id="intro-skip-btn">Skip &rarr;</button>
     </div>
-
-    <!-- Tagline typed out -->
-    <div id="preloader-tagline" class="preloader-tagline">Building AI that matters.</div>
-
-    <!-- Status text -->
-    <div id="loading-status">INITIALIZING...</div>
-
-    <!-- Corner decorations -->
-    <div class="preloader-corner preloader-corner-tl"></div>
-    <div class="preloader-corner preloader-corner-tr"></div>
-    <div class="preloader-corner preloader-corner-bl"></div>
-    <div class="preloader-corner preloader-corner-br"></div>
-
-    <!-- Scan line effect -->
-    <div class="preloader-scanline"></div>
   </div>
 
   <!-- Navbar -->
@@ -1200,7 +1170,6 @@
           </div>
         </div>
       </div>
-      </div>
     </section>
 
   </main>
@@ -1249,7 +1218,7 @@
         <div class="footer-col">
           <h4>Resources</h4>
           <ul>
-            <li><a href="./Resume/Screenshot 2026-07-23 191219.png" download="Aniket_Singh_Resume.pdf">Download
+            <li><a href="./Resume/aniket (2).pdf" download="Aniket_Singh_Resume.pdf">Download
                 Resume</a></li>
             <li><a href="mailto:aniketsingh4500@gmail.com">Email Me</a></li>
             <li><a href="https://github.com/Aniketsingh-45" target="_blank">GitHub Profile</a></li>
