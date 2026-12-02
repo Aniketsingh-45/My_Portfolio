@@ -12,6 +12,7 @@
   "dependencies": {
     "gsap": "^3.12.5",
     "lenis": "^1.1.9",
+    "matter-js": "^0.20.0",
     "three": "^0.160.1"
   },
   "devDependencies": {
