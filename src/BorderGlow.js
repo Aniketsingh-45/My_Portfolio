@@ -26,22 +26,28 @@ export function initBorderGlow() {
     return degrees;
   };
 
-  const cards = document.querySelectorAll('.fact-card, .focus-card, .current-card, .tool-card, .project-card, .github-stat-card, .beyond-card, .github-profile-card');
+  const cards = document.querySelectorAll('.fact-card, .focus-card, .current-card, .tool-card, .project-card, .github-stat-card, .github-profile-card');
 
   cards.forEach(card => {
     if (card.classList.contains('border-glow-card')) return;
 
     const inner = document.createElement('div');
     inner.className = 'border-glow-inner';
-    while (card.firstChild) {
-      inner.appendChild(card.firstChild);
-    }
+    const pinnedChildren = [];
+    Array.from(card.childNodes).forEach(child => {
+      if (child.nodeType === 1 && child.classList.contains('current-scan-beam')) {
+        pinnedChildren.push(child);
+      } else {
+        inner.appendChild(child);
+      }
+    });
 
     const edgeLight = document.createElement('span');
     edgeLight.className = 'edge-light';
 
     card.appendChild(edgeLight);
     card.appendChild(inner);
+    pinnedChildren.forEach(c => card.appendChild(c));
     card.classList.add('border-glow-card');
 
     card.addEventListener('pointermove', (e) => {
