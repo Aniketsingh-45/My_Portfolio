@@ -14,6 +14,15 @@ import { initBorderGlow } from './BorderGlow.js';
 import { initGithubFetch } from './GithubFetch.js';
 import { initVengenceMusicPlayer } from './js/music-player.js';
 import { CinematicIntro } from './CinematicIntro.js';
+import {
+  initDevBackdrop,
+  initDevFeatures,
+  initSkillsUniverse,
+  initSkillPhysicsPile,
+  initJourneyTimeline,
+  initProjectsAmphitheater,
+  initFinaleCurtain
+} from './CinematicScenes.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -69,7 +78,7 @@ function preloadRemainingFrames() {
   if (scrollPreloadStarted) return;
   scrollPreloadStarted = true;
 
-  const BATCH_SIZE = 6;
+  const BATCH_SIZE = 18;
   let nextIdx = 1;
 
   const loadBatch = () => {
@@ -87,11 +96,7 @@ function preloadRemainingFrames() {
         pending--;
         if (pending === 0) {
           nextIdx = end;
-          if ('requestIdleCallback' in window) {
-            requestIdleCallback(loadBatch, { timeout: 250 });
-          } else {
-            setTimeout(loadBatch, 16);
-          }
+          setTimeout(loadBatch, 0);
         }
       };
     }
@@ -159,9 +164,12 @@ function initCinematicIntro() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  CANVAS — Full-site frame scrubbing
+//  CANVAS — Fast Top-Hero Frame Sequence (Holds final frame 192; covered smoothly by <main>)
 // ═══════════════════════════════════════════════════════════════
 let lastWidth = 0;
+let heroPinTrigger = null;
+let mainSectionEl = null;
+
 function resizeCanvas() {
   if (!frameCanvas) return;
   if (Math.abs(window.innerWidth - lastWidth) < 20 && frameCanvas.width > 0) return;
@@ -172,9 +180,22 @@ function resizeCanvas() {
   drawFrame(currentFrame);
 }
 
+function findLoadedFrame(targetIdx) {
+  const direct = images[targetIdx];
+  if (direct && direct.complete && direct.naturalWidth > 0) return direct;
+  for (let d = 1; d < TOTAL_FRAMES; d++) {
+    const prev = targetIdx - d;
+    if (prev >= 0 && images[prev]?.complete && images[prev].naturalWidth > 0) return images[prev];
+    const next = targetIdx + d;
+    if (next < TOTAL_FRAMES && images[next]?.complete && images[next].naturalWidth > 0) return images[next];
+  }
+  return null;
+}
+
 function drawFrame(idx) {
-  const img = images[idx];
-  if (!img || !img.complete || img.naturalWidth === 0) return;
+  if (!frameCanvas) return;
+  const img = findLoadedFrame(idx);
+  if (!img) return;
   const { width: cw, height: ch } = frameCanvas;
   const iw = img.naturalWidth, ih = img.naturalHeight;
   const scale = Math.max(cw / iw, ch / ih);
@@ -188,15 +209,41 @@ let targetFrame = 0;
 let drawCurrentFrame = 0;
 let animFrameId = null;
 
+function getHeroScrollSpan() {
+  if (heroPinTrigger && heroPinTrigger.end > heroPinTrigger.start) {
+    return heroPinTrigger.end - heroPinTrigger.start;
+  }
+  return Math.max(600, Math.round(window.innerHeight * 0.9));
+}
+
 function updateFrame(scrollY = window.scrollY) {
-  const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
-  const progress = Math.min(Math.max(scrollY / maxScroll, 0), 1);
-  targetFrame = Math.min(Math.round(progress * (TOTAL_FRAMES - 1)), TOTAL_FRAMES - 1);
+  if (!frameCanvas) return;
+  if (!mainSectionEl) mainSectionEl = document.querySelector('main');
+
+  // If <main> has already fully wiped over the viewport top, pause frame redraws (saves GPU)
+  if (mainSectionEl && mainSectionEl.getBoundingClientRect().top <= 0) {
+    if (frameCanvas.style.visibility !== 'hidden') {
+      frameCanvas.style.visibility = 'hidden';
+    }
+    return;
+  }
+
+  if (frameCanvas.style.visibility !== 'visible') {
+    frameCanvas.style.visibility = 'visible';
+  }
+  frameCanvas.style.opacity = '1';
+
+  const startY = heroPinTrigger ? heroPinTrigger.start : 0;
+  const span = getHeroScrollSpan();
+  const heroProgress = Math.min(Math.max((scrollY - startY) / span, 0), 1);
+
+  // Scrub fast through all 192 frames inside pinned hero and KEEP frame 192 lit cleanly
+  targetFrame = Math.min(Math.round(heroProgress * (TOTAL_FRAMES - 1)), TOTAL_FRAMES - 1);
 
   if (animFrameId === null) {
     animFrameId = requestAnimationFrame(function animFrame() {
-      if (Math.abs(targetFrame - drawCurrentFrame) > 0.001) {
-        drawCurrentFrame += (targetFrame - drawCurrentFrame) * 0.4;
+      if (Math.abs(targetFrame - drawCurrentFrame) > 0.05) {
+        drawCurrentFrame += (targetFrame - drawCurrentFrame) * 0.55;
         const f = Math.round(drawCurrentFrame);
         if (f !== currentFrame && f >= 0 && f < TOTAL_FRAMES) {
           currentFrame = f;
@@ -204,6 +251,11 @@ function updateFrame(scrollY = window.scrollY) {
         }
         animFrameId = requestAnimationFrame(animFrame);
       } else {
+        const finalF = Math.round(targetFrame);
+        if (finalF !== currentFrame) {
+          currentFrame = finalF;
+          drawFrame(currentFrame);
+        }
         drawCurrentFrame = targetFrame;
         animFrameId = null;
       }
@@ -309,67 +361,177 @@ function initBelowFoldFeatures() {
     useFixedPosition: true,
   });
 
-  // Pin Hero section while scrolling starts
-  ScrollTrigger.create({
+  // Pin Hero section tightly so all 192 Vivo frames play fast & finish in-frame before fading out
+  heroPinTrigger = ScrollTrigger.create({
     trigger: '#hero',
     start: 'top top',
-    end: '+=250',
+    end: () => '+=' + Math.round(window.innerHeight * 0.95),
     pin: true,
     pinSpacing: true
   });
 
-  // Section titles
+  // Editorial filmic mask wipe on section headings
   gsap.utils.toArray('.section-title').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, y: 60, skewY: 2 },
+      { opacity: 0, y: 28, clipPath: 'inset(0 0 100% 0)' },
       {
-        opacity: 1, y: 0, skewY: 0, duration: 1.0, ease: 'expo.out',
+        opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.95, ease: 'power4.out',
+        clearProps: 'clipPath',
         scrollTrigger: { trigger: el, start: 'top 88%', once: true }
       }
     );
   });
 
-  // Section eyebrows
+  // Section eyebrows with smooth tracking settle
   gsap.utils.toArray('.section-eyebrow').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, x: -24 },
+      { opacity: 0, x: -18, letterSpacing: '6px' },
       {
-        opacity: 1, x: 0, duration: 0.7, ease: 'expo.out',
+        opacity: 1, x: 0, letterSpacing: '3px', duration: 0.75, ease: 'expo.out',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true }
       }
     );
   });
 
-  // Fade-up batch
-  gsap.set('.reveal-up', { opacity: 0, y: 50 });
-  ScrollTrigger.batch('.reveal-up', {
-    start: 'top 94%', once: true,
-    onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, duration: 0.9, stagger: 0.08, ease: 'back.out(1.4)' })
+  // Cinematic staggered prose + portrait zoom settle in #about
+  const aboutParagraphs = gsap.utils.toArray('#about .about-text p');
+  if (aboutParagraphs.length) {
+    gsap.fromTo(aboutParagraphs,
+      { opacity: 0, y: 22 },
+      {
+        opacity: 1, y: 0, duration: 0.8, stagger: 0.14, ease: 'power3.out',
+        scrollTrigger: { trigger: '#about .about-text', start: 'top 85%', once: true }
+      }
+    );
+  }
+  const profileFrame = document.querySelector('#about .profile-frame');
+  if (profileFrame) {
+    gsap.fromTo(profileFrame,
+      { opacity: 0, scale: 1.06, y: 24 },
+      {
+        opacity: 1, scale: 1, y: 0, duration: 1.0, ease: 'power3.out',
+        scrollTrigger: { trigger: profileFrame, start: 'top 85%', once: true }
+      }
+    );
+  }
+
+  // Generic fade-up elements (skipping sections with custom dedicated choreography)
+  gsap.set('.reveal-up:not(#about .about-text p)', { opacity: 0, y: 36 });
+  ScrollTrigger.batch('.reveal-up:not(#about .about-text p)', {
+    start: 'top 92%', once: true,
+    onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out' })
   });
 
-  // Fact / focus cards
-  gsap.set('.fact-card, .focus-card, .current-card, .beyond-card, .tool-card', { opacity: 0, y: 40, scale: 0.97 });
-  ScrollTrigger.batch('.fact-card, .focus-card, .current-card, .beyond-card, .tool-card', {
-    start: 'top 98%', once: true,
-    onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, scale: 1, duration: 0.75, stagger: 0.06, ease: 'back.out(1.4)' })
+  // About facts & focus staggered crystal reveal
+  gsap.set('.fact-card, .focus-card', { opacity: 0, y: 28, scale: 0.98 });
+  ScrollTrigger.batch('.fact-card, .focus-card', {
+    start: 'top 92%', once: true,
+    onEnter: batch => gsap.to(batch, {
+      opacity: 1, y: 0, scale: 1, duration: 0.72, stagger: 0.06, ease: 'power3.out',
+      clearProps: 'transform'
+    })
   });
 
-  // Timeline draw
+  // How I Work (#workflow): pipeline rail fill + staggered stage emergence
+  const workflowCards = gsap.utils.toArray('#workflow .tool-card');
+  if (workflowCards.length) {
+    gsap.fromTo('#workflow .workflow-rail-fill',
+      { scaleX: 0 },
+      {
+        scaleX: 1, duration: 1.1, ease: 'power3.out',
+        scrollTrigger: { trigger: '#workflow', start: 'top 84%', once: true }
+      }
+    );
+    gsap.fromTo(workflowCards,
+      { opacity: 0, y: 36, scale: 0.97 },
+      {
+        opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.11, ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '#workflow', start: 'top 82%', once: true }
+      }
+    );
+  }
+
+  // Now & Active (#current-doing): staggered crystal emergence + GPU scaleX meter + counter roll-up
+  const currentCards = gsap.utils.toArray('#current-doing .current-card');
+  if (currentCards.length) {
+    gsap.fromTo(currentCards,
+      { opacity: 0, y: 40, scale: 0.97 },
+      {
+        opacity: 1, y: 0, scale: 1, duration: 0.85, stagger: 0.13, ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '#current-doing', start: 'top 84%', once: true }
+      }
+    );
+    document.querySelectorAll('#current-doing .progress-fill').forEach((bar, i) => {
+      const targetScale = parseFloat(bar.dataset.fill || '0.5');
+      const card = bar.closest('.current-card');
+      const pctEl = card?.querySelector('.progress-pct');
+      const targetPct = pctEl ? parseInt(pctEl.dataset.target || '0', 10) : 0;
+      const counter = { val: 0 };
+
+      gsap.fromTo(bar, { scaleX: 0 }, {
+        scaleX: targetScale,
+        duration: 1.2,
+        delay: i * 0.12,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '#current-doing', start: 'top 82%', once: true }
+      });
+
+      if (pctEl && targetPct > 0) {
+        gsap.to(counter, {
+          val: targetPct,
+          duration: 1.2,
+          delay: i * 0.12,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '#current-doing', start: 'top 82%', once: true },
+          onUpdate: () => {
+            pctEl.textContent = `${Math.round(counter.val)}%`;
+          }
+        });
+      }
+    });
+  }
+
+  // Timeline vertical line progress (mobile fallback)
   gsap.to('#timeline-progress', {
     height: '100%', ease: 'none',
     scrollTrigger: { trigger: '.timeline', start: 'top center', end: 'bottom center', scrub: 1.5 }
   });
 
-  // Timeline items
+  // Experience (#experience): sequential left-to-right 3D reveal synced to timeline ribbon
   gsap.utils.toArray('.timeline-content').forEach((el, i) => {
     gsap.fromTo(el,
-      { opacity: 0, x: -60, scale: 0.95, rotationY: -15, transformPerspective: 1000 },
+      { opacity: 0, y: 42, scale: 0.97 },
       {
-        opacity: 1, x: 0, scale: 1, rotationY: 0, duration: 1.0, ease: 'back.out(1.4)', delay: i * 0.12,
+        opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'power3.out', delay: i * 0.14,
+        clearProps: 'transform',
         scrollTrigger: { trigger: el, start: 'top 88%', once: true }
       }
     );
   });
+
+  // GitHub profile card slide + stat wave
+  const ghProfile = document.querySelector('.github-profile-card');
+  if (ghProfile) {
+    gsap.fromTo(ghProfile,
+      { opacity: 0, x: -30 },
+      {
+        opacity: 1, x: 0, duration: 0.85, ease: 'power3.out',
+        scrollTrigger: { trigger: ghProfile, start: 'top 88%', once: true }
+      }
+    );
+  }
+  const contactPanel = document.querySelector('.contact-form-panel');
+  if (contactPanel) {
+    gsap.fromTo(contactPanel,
+      { opacity: 0, y: 28, scale: 0.97 },
+      {
+        opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'power3.out',
+        scrollTrigger: { trigger: contactPanel, start: 'top 88%', once: true }
+      }
+    );
+  }
 
   // Skill badges entrance + Magnetic Shine + Smooth Hover
   gsap.set('.skill-badge', { opacity: 0, y: 60, scale: 0.9, rotationX: 20 });
@@ -417,16 +579,17 @@ function initBelowFoldFeatures() {
     onEnter: batch => gsap.fromTo(batch, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.1, ease: 'back.out(1.5)' })
   });
 
-  // Project cards
-  gsap.utils.toArray('.project-card').forEach((card, i) => {
-    gsap.fromTo(card,
-      { opacity: 0, y: 60 },
+  // Projects stage entrance (avoids overwriting 3D cylinder transforms/opacities on individual cards)
+  const projectsStage = document.querySelector('.projects-amphitheater-layout');
+  if (projectsStage) {
+    gsap.fromTo(projectsStage,
+      { opacity: 0, y: 40 },
       {
-        opacity: 1, y: 0, duration: 1.0, ease: 'expo.out', delay: i * 0.1,
-        scrollTrigger: { trigger: card, start: 'top 88%', once: true }
+        opacity: 1, y: 0, duration: 0.9, ease: 'expo.out',
+        scrollTrigger: { trigger: projectsStage, start: 'top 86%', once: true }
       }
     );
-  });
+  }
 
   // Count up
   document.querySelectorAll('[data-count]').forEach(el => {
@@ -484,6 +647,13 @@ function initBelowFoldFeatures() {
   initCertifications();
   initProjectSliders();
   initProjectModal();
+  initDevBackdrop();
+  initDevFeatures(lenis);
+  initSkillsUniverse();
+  initSkillPhysicsPile();
+  initJourneyTimeline();
+  initProjectsAmphitheater();
+  initFinaleCurtain();
   initContactMorphing();
   initCreepyEyes();
   initEasterEgg();
@@ -865,13 +1035,22 @@ function initProjectModal() {
   document.querySelectorAll('.project-card').forEach(card => {
     card.style.cursor = 'pointer';
 
-    card.addEventListener('mouseenter', () => gsap.to(card, { scale: 1.02, duration: 0.3 }));
-    card.addEventListener('mouseleave', () => gsap.to(card, { scale: 1, duration: 0.3 }));
+    card.addEventListener('mouseenter', () => {
+      if (card.closest('#projects.projects-grid-mode') || window.innerWidth <= 960) {
+        gsap.to(card, { scale: 1.02, duration: 0.3 });
+      }
+    });
+    card.addEventListener('mouseleave', () => {
+      if (card.closest('#projects.projects-grid-mode') || window.innerWidth <= 960) {
+        gsap.to(card, { scale: 1, duration: 0.3 });
+      }
+    });
 
     card.addEventListener('click', (e) => {
       if (e.target.closest('a')) return;
 
       const imgEl = card.querySelector('img.active') || card.querySelector('img');
+      const visualCover = card.querySelector('.project-visual-cover');
       const title = card.querySelector('.project-name')?.textContent || card.querySelector('.overlay-title')?.textContent;
       const linkEl = card.querySelector('.project-link-btn');
       const tagsHTML = card.querySelector('.project-tags')?.innerHTML || '';
@@ -906,6 +1085,10 @@ function initProjectModal() {
         });
       } else if (imgEl) {
         const clone = imgEl.cloneNode(true);
+        clone.classList.add('active');
+        modalSlider.appendChild(clone);
+      } else if (visualCover) {
+        const clone = visualCover.cloneNode(true);
         clone.classList.add('active');
         modalSlider.appendChild(clone);
       }
