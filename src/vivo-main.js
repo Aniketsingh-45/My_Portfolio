@@ -8,7 +8,6 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import TargetCursor from './TargetCursor.js';
 import BubbleMenu from './BubbleMenu.js';
-import RippleSlider from './RippleSlider.js';
 import InteractiveParticles from './InteractiveParticles.js';
 import { initBorderGlow } from './BorderGlow.js';
 import { initGithubFetch } from './GithubFetch.js';
@@ -20,16 +19,18 @@ import {
   initSkillsUniverse,
   initSkillPhysicsPile,
   initJourneyTimeline,
-  initProjectsAmphitheater,
+  initProjectsVault,
   initFinaleCurtain
 } from './CinematicScenes.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Initialize Lenis for smooth scrolling
+// Initialize Lenis for smooth scrolling (excluding internal popup scrollers)
 const lenis = new Lenis({
-  lerp: 0.08,
+  lerp: 0.1,
+  wheelMultiplier: 1.05,
   smoothWheel: true,
+  prevent: (node) => Boolean(node?.closest?.('[data-lenis-prevent], #vault-popup-scroll, #project-modal, #cmd-list')),
 });
 
 lenis.on('scroll', ScrollTrigger.update);
@@ -78,8 +79,16 @@ function preloadRemainingFrames() {
   if (scrollPreloadStarted) return;
   scrollPreloadStarted = true;
 
-  const BATCH_SIZE = 18;
+  const BATCH_SIZE = 4;
   let nextIdx = 1;
+
+  const scheduleNext = (fn) => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(fn, { timeout: 220 });
+    } else {
+      setTimeout(fn, 70);
+    }
+  };
 
   const loadBatch = () => {
     if (nextIdx >= TOTAL_FRAMES) return;
@@ -96,13 +105,13 @@ function preloadRemainingFrames() {
         pending--;
         if (pending === 0) {
           nextIdx = end;
-          setTimeout(loadBatch, 0);
+          scheduleNext(loadBatch);
         }
       };
     }
   };
 
-  loadBatch();
+  scheduleNext(loadBatch);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -150,14 +159,18 @@ function initCinematicIntro() {
     document.body.style.overflow = '';
     initBelowFoldFeatures();
     preloadRemainingFrames();
+    lenis.resize?.();
+    ScrollTrigger.refresh();
     return;
   }
 
   window.introInstance = new CinematicIntro({
     onBeforeExit: revealHeroImmediately,
     onComplete: () => {
+      document.body.style.overflow = '';
       initBelowFoldFeatures();
       preloadRemainingFrames();
+      lenis.resize?.();
       ScrollTrigger.refresh();
     }
   });
@@ -305,7 +318,12 @@ function initHeroAndNav() {
       e.preventDefault();
       const target = document.querySelector(href);
       if (!target) return;
-      lenis.scrollTo(target, { offset: -80 });
+      const openDoorKey = link.dataset.openDoor;
+      if (openDoorKey && window.__openVaultDoor) {
+        window.__openVaultDoor(openDoorKey, true);
+      } else {
+        lenis.scrollTo(target, { offset: -80 });
+      }
     });
   });
 
@@ -348,8 +366,8 @@ function initBelowFoldFeatures() {
     { label: 'About', href: '#about', rotation: -8, hoverStyles: { bgColor: '#00ffff', textColor: '#111' } },
     { label: 'Experience', href: '#experience', rotation: 8, hoverStyles: { bgColor: '#ff00ff', textColor: '#fff' } },
     { label: 'Skills', href: '#skills', rotation: 8, hoverStyles: { bgColor: '#8a2be2', textColor: '#fff' } },
-    { label: 'Certs', href: '#certifications', rotation: 8, hoverStyles: { bgColor: '#00bfff', textColor: '#fff' } },
-    { label: 'Projects', href: '#projects', rotation: 8, hoverStyles: { bgColor: '#ff1493', textColor: '#fff' } },
+    { label: 'Process', href: '#workflow', rotation: 8, hoverStyles: { bgColor: '#00bfff', textColor: '#fff' } },
+    { label: 'Vault', href: '#projects', rotation: 8, hoverStyles: { bgColor: '#ff1493', textColor: '#fff' } },
     { label: 'Contact', href: '#contact', rotation: -8, hoverStyles: { bgColor: '#39ff14', textColor: '#111' } }
   ];
 
@@ -511,14 +529,15 @@ function initBelowFoldFeatures() {
     );
   });
 
-  // GitHub profile card slide + stat wave
-  const ghProfile = document.querySelector('.github-profile-card');
-  if (ghProfile) {
-    gsap.fromTo(ghProfile,
-      { opacity: 0, x: -30 },
+  // GitHub Telemetry Command Deck entrance
+  const ghPanels = gsap.utils.toArray('#github .github-panel-surface');
+  if (ghPanels.length) {
+    gsap.fromTo(ghPanels,
+      { opacity: 0, y: 30, scale: 0.98 },
       {
-        opacity: 1, x: 0, duration: 0.85, ease: 'power3.out',
-        scrollTrigger: { trigger: ghProfile, start: 'top 88%', once: true }
+        opacity: 1, y: 0, scale: 1, duration: 0.78, stagger: 0.12, ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '.github-command-deck', start: 'top 88%', once: true }
       }
     );
   }
@@ -573,11 +592,7 @@ function initBelowFoldFeatures() {
     });
   });
 
-  // GitHub stat cards
-  ScrollTrigger.batch('.github-stat-card', {
-    start: 'top 90%', once: true,
-    onEnter: batch => gsap.fromTo(batch, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.1, ease: 'back.out(1.5)' })
-  });
+  // Legacy batch removed cleanly (handled by .github-panel-surface above)
 
   // Projects stage entrance (avoids overwriting 3D cylinder transforms/opacities on individual cards)
   const projectsStage = document.querySelector('.projects-amphitheater-layout');
@@ -644,7 +659,6 @@ function initBelowFoldFeatures() {
   }
   initBorderGlow();
   initGithubFetch();
-  initCertifications();
   initProjectSliders();
   initProjectModal();
   initDevBackdrop();
@@ -652,7 +666,7 @@ function initBelowFoldFeatures() {
   initSkillsUniverse();
   initSkillPhysicsPile();
   initJourneyTimeline();
-  initProjectsAmphitheater();
+  initProjectsVault(lenis);
   initFinaleCurtain();
   initContactMorphing();
   initCreepyEyes();
@@ -678,110 +692,61 @@ function initBelowFoldFeatures() {
 }
 
 function initCreepyEyes() {
-  document.addEventListener('mousemove', (e) => {
-    const eyes = document.querySelectorAll('.creepy-eye');
-    eyes.forEach(eye => {
-      const pupil = eye.querySelector('.creepy-pupil');
-      if (!pupil) return;
-      const rect = eye.getBoundingClientRect();
-      const eyeCenterX = rect.left + rect.width / 2;
-      const eyeCenterY = rect.top + rect.height / 2;
+  const eyes = Array.from(document.querySelectorAll('.creepy-eye')).map((eye) => ({
+    eye,
+    pupil: eye.querySelector('.creepy-pupil'),
+    cx: 0,
+    cy: 0,
+    r: 5,
+    visible: false
+  })).filter((item) => item.pupil);
+  if (!eyes.length) return;
 
-      const dx = e.clientX - eyeCenterX;
-      const dy = e.clientY - eyeCenterY;
-      const angle = Math.atan2(dy, dx);
-
-      const distance = Math.min(Math.hypot(dx, dy), 100);
-      const move = (distance / 100) * (rect.width / 4);
-
-      const px = Math.cos(angle) * move;
-      const py = Math.sin(angle) * move;
-
-      pupil.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px))`;
+  const refreshEyeRects = () => {
+    const vh = window.innerHeight || 900;
+    eyes.forEach((item) => {
+      const rect = item.eye.getBoundingClientRect();
+      item.visible = rect.width > 0 && rect.bottom > -40 && rect.top < vh + 40;
+      if (item.visible) {
+        item.cx = rect.left + rect.width * 0.5;
+        item.cy = rect.top + rect.height * 0.5;
+        item.r = rect.width * 0.25;
+      }
     });
-  }, { passive: true });
-}
+  };
+  refreshEyeRects();
 
-// ═══════════════════════════════════════════════════════════════
-//  CERTIFICATIONS
-// ═══════════════════════════════════════════════════════════════
-function initCertifications() {
-  const certData = [
-    { tag: 'Professional', title: 'Reliance Foundation Scholarship', issuer: 'Reliance', date: '2026', img: './certificates/Reliance_certificate.png' },
-    { tag: 'Professional', title: 'CDAC AI/ML Internship', issuer: 'CDAC Patna', date: 'July 2026', img: './certificates/cdac.jpeg' },
-    { tag: 'Professional', title: 'Google Business Intelligence', issuer: 'Google', date: '2026', img: './certificates/google_bi.png' },
-    { tag: 'Programming', title: 'Python Essentials 1', issuer: 'Cisco Networking Academy', date: 'March 2026', img: './certificates/PythonEssentials1Update20260308-31-csq1ku.jpg' },
-    { tag: 'Job Simulation', title: 'AI in Action Job Sim', issuer: 'Forage', date: 'March 2026', img: './certificates/ai.jpg' },
-    { tag: 'Job Simulation', title: 'GenAI Job Simulation', issuer: 'Forage (BCGX)', date: 'March 2026', img: './certificates/BCGx.jpg' },
-    { tag: 'Job Simulation', title: 'Automation AI Accelerator', issuer: 'Forage (Datacom)', date: 'March 2026', img: './certificates/datacom.jpg' },
-    { tag: 'Job Simulation', title: 'Technology Job Simulation', issuer: 'Forage (Deloitte)', date: 'March 2026', img: './certificates/delloite.jpg' },
-    { tag: 'Job Simulation', title: 'Data Analytics Job Simulation', issuer: 'Forage (Deloitte)', date: 'March 2026', img: './certificates/io9DzWKe3PTsiS6GG_9PBTqmSxAf6zZTseP_69adad294402fe031d3389e3_1773994610066_completion_certificate.jpg' },
-    { tag: 'Job Simulation', title: 'Data Visualisation Job Sim', issuer: 'Forage (TATA)', date: 'March 2026', img: './certificates/tata.jpg' },
-    { tag: 'IT Foundations', title: 'Career Edge - IT Primer', issuer: 'TCS iON', date: 'April 2026', img: './certificates/Aniket_Singh_31966.jpg' },
-    { tag: 'Professional', title: 'Career Edge - Young Professional', issuer: 'TCS iON', date: 'April 2026', img: './certificates/Aniket_Singh_5149129.jpg' },
-    { tag: 'AI/ML', title: 'AI Tools Workshop', issuer: 'be10x', date: 'May 2026', img: './certificates/Certificate.jpg' },
-    { tag: 'AI/LLMs', title: 'Claude Code in Action', issuer: 'Anthropic', date: 'March 2026', img: './certificates/certificate-kd9qzv5x6axt-1774179123.jpg' },
-    { tag: 'AI/LLMs', title: 'Claude 101', issuer: 'Anthropic', date: '2026', img: './certificates/certificate-wvauctqip85m-1774193444.jpg' },
-    { tag: 'AI Foundations', title: 'AI Fluency for Students', issuer: 'Anthropic', date: '2026', img: './certificates/certificate-p24r9w76ohp4-1774193986.jpg' },
-    { tag: 'Professional', title: 'The Quiet Power Quiz', issuer: 'Mahindra Rise', date: '2026', img: './certificates/Aniket Singh-certificate.jpg' },
-    { tag: 'Professional', title: 'AI/ML Internship Completion', issuer: 'CDAC Patna', date: 'July 2026', img: './certificates/IMG-20260710-WA0076.jpg.jpeg' },
-    { tag: 'Programming', title: 'Problem Solving (Basic)', issuer: 'HackerRank', date: 'July 2026', img: './certificates/Screenshot 2026-08-13 212507.png' },
-  ];
+  let eyeRaf = false;
+  let mx = 0;
+  let my = 0;
 
-  const container = document.getElementById('ripple-slider-container');
-  const cCur = document.getElementById('c3d-cur');
-  const cTot = document.getElementById('c3d-tot');
-  const cTag = document.getElementById('c3d-tag');
-  const cTitle = document.getElementById('c3d-title');
-  const cDesc = document.getElementById('c3d-desc');
-  const btnNext = document.getElementById('c3d-next');
-  const btnPrev = document.getElementById('c3d-prev');
-
-  if (!container) return;
-
-  const imageUrls = certData.map(c => c.img);
-  if (cTot) cTot.textContent = certData.length;
-
-  const updateText = (idx) => {
-    if (cCur) cCur.textContent = idx + 1;
-    if (cTag) cTag.textContent = certData[idx].tag;
-    if (cTitle) cTitle.textContent = certData[idx].title;
-    if (cDesc) cDesc.textContent = `${certData[idx].issuer} · ${certData[idx].date}`;
-
-    gsap.fromTo('#c3d-text-area', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35 });
-
-    if (btnPrev) btnPrev.disabled = idx === 0;
-    if (btnNext) btnNext.disabled = idx === certData.length - 1;
+  const flushEyes = () => {
+    eyeRaf = false;
+    for (let i = 0; i < eyes.length; i++) {
+      const item = eyes[i];
+      if (!item.visible) continue;
+      const dx = mx - item.cx;
+      const dy = my - item.cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.01) continue;
+      const clamped = Math.min(dist, 100) / 100;
+      const move = clamped * item.r;
+      const px = (dx / dist) * move;
+      const py = (dy / dist) * move;
+      item.pupil.style.transform = `translate(calc(-50% + ${px.toFixed(1)}px), calc(-50% + ${py.toFixed(1)}px))`;
+    }
   };
 
-  let activeIdx = 0;
-
-  const slider = new RippleSlider('ripple-slider-container', imageUrls, () => {
-    if (slider.isAnimating) return;
-    activeIdx = (activeIdx + 1) % certData.length;
-    slider.transitionTo(activeIdx);
-    updateText(activeIdx);
-  });
-
-  updateText(activeIdx);
-
-  btnNext?.addEventListener('click', () => {
-    if (slider.isAnimating) return;
-    if (activeIdx < certData.length - 1) {
-      activeIdx++;
-      slider.transitionTo(activeIdx);
-      updateText(activeIdx);
+  window.addEventListener('mousemove', (e) => {
+    mx = e.clientX;
+    my = e.clientY;
+    if (!eyeRaf) {
+      eyeRaf = true;
+      requestAnimationFrame(flushEyes);
     }
-  });
-
-  btnPrev?.addEventListener('click', () => {
-    if (slider.isAnimating) return;
-    if (activeIdx > 0) {
-      activeIdx--;
-      slider.transitionTo(activeIdx);
-      updateText(activeIdx);
-    }
-  });
+  }, { passive: true });
+  window.addEventListener('scroll', refreshEyeRects, { passive: true });
+  window.addEventListener('resize', refreshEyeRects, { passive: true });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -803,32 +768,33 @@ function initProjectSliders() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  CONTACT MORPHING POPOVER
+//  CONTACT & LINKEDIN MORPHING POPOVERS
 // ═══════════════════════════════════════════════════════════════
-function initContactMorphing() {
-  const triggerBtn = document.getElementById('contact-trigger-btn');
-  const popover = document.getElementById('contact-popover');
-  const form = document.getElementById('contact-form');
-  const closeBtn = document.getElementById('contact-close-btn');
-  if (!triggerBtn || !popover || !form) return;
+function createMorphPopover({ triggerBtn, popover, contentEl, closeBtn, openPadding = '32px', onBeforeOpen }) {
+  if (!triggerBtn || !popover || !contentEl) return null;
+  let isOpen = false;
 
-  triggerBtn.addEventListener('click', () => {
+  const open = () => {
+    if (isOpen) return;
+    if (typeof onBeforeOpen === 'function') onBeforeOpen();
+    isOpen = true;
+
     const btnRect = triggerBtn.getBoundingClientRect();
-    const initialWidth = btnRect.width;
+    const initialWidth = btnRect.width || 190;
 
     triggerBtn.style.opacity = '0';
     triggerBtn.style.pointerEvents = 'none';
 
     popover.classList.remove('contact-popover-hidden');
-    gsap.set(popover, { height: 'auto', padding: '32px', width: '100%', left: 'auto', right: 0 });
+    gsap.set(popover, { height: 'auto', padding: openPadding, width: '100%', left: 'auto', right: 0 });
     const fullHeight = popover.offsetHeight;
 
     if (window.innerWidth <= 480) {
-      gsap.to(form, { opacity: 1, duration: 0.3 });
+      gsap.to(contentEl, { opacity: 1, duration: 0.28 });
     } else {
       gsap.fromTo(popover,
         {
-          height: btnRect.height,
+          height: btnRect.height || 56,
           width: initialWidth,
           padding: 0,
           borderRadius: '16px'
@@ -836,7 +802,7 @@ function initContactMorphing() {
         {
           height: fullHeight,
           width: '100%',
-          padding: '32px',
+          padding: openPadding,
           borderRadius: '24px',
           duration: 0.5,
           ease: 'back.out(1.1)',
@@ -845,45 +811,98 @@ function initContactMorphing() {
           }
         }
       );
-
-      gsap.to(form, { opacity: 1, duration: 0.3, delay: 0.2 });
-    }
-  });
-
-  const closePopover = () => {
-    const btnRect = triggerBtn.getBoundingClientRect();
-    const initialWidth = btnRect.width;
-    const currentHeight = popover.offsetHeight;
-
-    gsap.to(form, { opacity: 0, duration: 0.2 });
-
-    if (window.innerWidth <= 480) {
-      setTimeout(() => {
-        popover.classList.add('contact-popover-hidden');
-        triggerBtn.style.opacity = '1';
-        triggerBtn.style.pointerEvents = 'auto';
-      }, 200);
-    } else {
-      gsap.fromTo(popover,
-        { height: currentHeight, width: '100%', padding: '32px' },
-        {
-          height: btnRect.height,
-          width: initialWidth,
-          padding: 0,
-          borderRadius: '16px',
-          duration: 0.4,
-          ease: 'power3.inOut',
-          onComplete: () => {
-            popover.classList.add('contact-popover-hidden');
-            triggerBtn.style.opacity = '1';
-            triggerBtn.style.pointerEvents = 'auto';
-          }
-        }
-      );
+      gsap.to(contentEl, { opacity: 1, duration: 0.3, delay: 0.18 });
     }
   };
 
-  closeBtn.addEventListener('click', closePopover);
+  const close = (immediate = false) => {
+    if (!isOpen && popover.classList.contains('contact-popover-hidden')) return;
+    isOpen = false;
+
+    if (immediate || window.innerWidth <= 480) {
+      gsap.set(contentEl, { opacity: 0 });
+      popover.classList.add('contact-popover-hidden');
+      triggerBtn.style.opacity = '1';
+      triggerBtn.style.pointerEvents = 'auto';
+      return;
+    }
+
+    const btnRect = triggerBtn.getBoundingClientRect();
+    const initialWidth = btnRect.width || 190;
+    const currentHeight = popover.offsetHeight;
+
+    gsap.to(contentEl, { opacity: 0, duration: 0.18 });
+    gsap.fromTo(popover,
+      { height: currentHeight, width: '100%', padding: openPadding },
+      {
+        height: btnRect.height || 56,
+        width: initialWidth,
+        padding: 0,
+        borderRadius: '16px',
+        duration: 0.38,
+        ease: 'power3.inOut',
+        onComplete: () => {
+          popover.classList.add('contact-popover-hidden');
+          triggerBtn.style.opacity = '1';
+          triggerBtn.style.pointerEvents = 'auto';
+        }
+      }
+    );
+  };
+
+  triggerBtn.addEventListener('click', open);
+  closeBtn?.addEventListener('click', () => close(false));
+
+  return { open, close, isOpen: () => isOpen };
+}
+
+function initContactMorphing() {
+  const form = document.getElementById('contact-form');
+  if (!form) return;
+
+  let contactCtrl = null;
+  let linkedinCtrl = null;
+
+  contactCtrl = createMorphPopover({
+    triggerBtn: document.getElementById('contact-trigger-btn'),
+    popover: document.getElementById('contact-popover'),
+    contentEl: form,
+    closeBtn: document.getElementById('contact-close-btn'),
+    openPadding: '32px',
+    onBeforeOpen: () => linkedinCtrl?.close(true)
+  });
+
+  linkedinCtrl = createMorphPopover({
+    triggerBtn: document.getElementById('linkedin-trigger-btn'),
+    popover: document.getElementById('linkedin-popover'),
+    contentEl: document.getElementById('linkedin-connect-card'),
+    closeBtn: document.getElementById('linkedin-close-btn'),
+    openPadding: '0px',
+    onBeforeOpen: () => contactCtrl?.close(true)
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      contactCtrl?.close(false);
+      linkedinCtrl?.close(false);
+    }
+  });
+
+  const closePopover = () => contactCtrl?.close(false);
+  document.getElementById('contact-close-x')?.addEventListener('click', closePopover);
+
+  // Interactive quick-topic selector chips inside #contact-form
+  const topicBtns = form.querySelectorAll('.msg-topic-chip');
+  const messageField = document.getElementById('message');
+  topicBtns.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      topicBtns.forEach((b) => b.classList.toggle('active', b === chip));
+      if (messageField && !messageField.value.trim()) {
+        messageField.value = `[${chip.dataset.topic}] Hi Aniket, `;
+        messageField.focus();
+      }
+    });
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1035,17 +1054,6 @@ function initProjectModal() {
   document.querySelectorAll('.project-card').forEach(card => {
     card.style.cursor = 'pointer';
 
-    card.addEventListener('mouseenter', () => {
-      if (card.closest('#projects.projects-grid-mode') || window.innerWidth <= 960) {
-        gsap.to(card, { scale: 1.02, duration: 0.3 });
-      }
-    });
-    card.addEventListener('mouseleave', () => {
-      if (card.closest('#projects.projects-grid-mode') || window.innerWidth <= 960) {
-        gsap.to(card, { scale: 1, duration: 0.3 });
-      }
-    });
-
     card.addEventListener('click', (e) => {
       if (e.target.closest('a')) return;
 
@@ -1131,7 +1139,8 @@ function initProjectModal() {
   const closeModal = () => {
     backdrop.classList.remove('active');
     modal.classList.remove('active');
-    document.body.style.overflow = '';
+    const vaultOpen = document.getElementById('projects')?.dataset.vaultState === 'open';
+    if (!vaultOpen) document.body.style.overflow = '';
   };
 
   closeBtn.addEventListener('click', closeModal);
