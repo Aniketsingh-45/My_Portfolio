@@ -5,12 +5,12 @@ export default class InteractiveParticles {
     
     this.imageSrc = imageSrc;
     this.options = {
-      particleSize: 2,
-      particleSpacing: 2, // 2 = extremely dense, very clear image
+      particleSize: 2.5,
+      particleSpacing: 4, // Balanced density for crisp portrait + zero frame drops
       mouseRadius: 80,
       repelForce: 0.15,
       springForce: 0.08,
-      friction: 0.9,
+      friction: 0.88,
       ...options
     };
 
@@ -18,44 +18,63 @@ export default class InteractiveParticles {
     this.canvas.style.display = 'block';
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
-    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+    this.ctx = this.canvas.getContext('2d');
     this.container.appendChild(this.canvas);
     
     this.particles = [];
     this.mouse = { x: -1000, y: -1000, radius: this.options.mouseRadius };
+    this.isSettled = false;
+    this.cachedRect = null;
     
     this.init();
   }
 
+  wake() {
+    this.isSettled = false;
+    if (this.isVisible && !this.animationId) {
+      this.animate();
+    }
+  }
+
   async init() {
-    // Mouse events
+    this.container.addEventListener('pointerenter', () => {
+      this.cachedRect = this.canvas.getBoundingClientRect();
+      this.wake();
+    }, { passive: true });
     this.container.addEventListener('mousemove', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      // Adjust for possible CSS scaling
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
+      if (!this.cachedRect) this.cachedRect = this.canvas.getBoundingClientRect();
+      const rect = this.cachedRect;
+      const scaleX = this.canvas.width / Math.max(1, rect.width);
+      const scaleY = this.canvas.height / Math.max(1, rect.height);
       this.mouse.x = (e.clientX - rect.left) * scaleX;
       this.mouse.y = (e.clientY - rect.top) * scaleY;
-    });
+      this.wake();
+    }, { passive: true });
     this.container.addEventListener('mouseleave', () => {
       this.mouse.x = -1000;
       this.mouse.y = -1000;
-    });
-    
-    // Touch events for mobile
+      this.cachedRect = null;
+      this.wake();
+    }, { passive: true });
+
     this.container.addEventListener('touchmove', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
-      if(e.touches.length > 0) {
+      const rect = this.cachedRect || this.canvas.getBoundingClientRect();
+      const scaleX = this.canvas.width / Math.max(1, rect.width);
+      const scaleY = this.canvas.height / Math.max(1, rect.height);
+      if (e.touches.length > 0) {
         this.mouse.x = (e.touches[0].clientX - rect.left) * scaleX;
         this.mouse.y = (e.touches[0].clientY - rect.top) * scaleY;
+        this.wake();
       }
-    }, {passive: true});
+    }, { passive: true });
     this.container.addEventListener('touchend', () => {
       this.mouse.x = -1000;
       this.mouse.y = -1000;
-    });
+      this.wake();
+    }, { passive: true });
+    window.addEventListener('scroll', () => {
+      if (this.cachedRect) this.cachedRect = this.canvas.getBoundingClientRect();
+    }, { passive: true });
 
     await this.loadImage();
     
@@ -164,45 +183,49 @@ export default class InteractiveParticles {
   }
 
   animate() {
-    if (!this.isVisible) {
+    if (!this.isVisible || this.isSettled) {
       this.animationId = null;
       return;
     }
-    
+
     this.animationId = requestAnimationFrame(this.animate.bind(this));
-    
     this.ctx.clearRect(0, 0, this.width, this.height);
-    
+
+    const mx = this.mouse.x;
+    const my = this.mouse.y;
+    const rad = this.mouse.radius;
+    const radSq = rad * rad;
+    const pointerActive = mx > -500 && my > -500;
+    let totalMotion = 0;
+
     for (let i = 0; i < this.particles.length; i++) {
-      let p = this.particles[i];
-      
-      let dx = this.mouse.x - p.x;
-      let dy = this.mouse.y - p.y;
-      let distance = Math.sqrt(dx * dx + dy * dy);
-      
-      if (distance < this.mouse.radius) {
-        let forceDirectionX = dx / distance;
-        let forceDirectionY = dy / distance;
-        let force = (this.mouse.radius - distance) / this.mouse.radius;
-        
-        let directionX = forceDirectionX * force * this.options.repelForce * 100;
-        let directionY = forceDirectionY * force * this.options.repelForce * 100;
-        
-        p.vx -= directionX;
-        p.vy -= directionY;
+      const p = this.particles[i];
+      if (pointerActive) {
+        const dx = mx - p.x;
+        const dy = my - p.y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq > 0.01 && distSq < radSq) {
+          const distance = Math.sqrt(distSq);
+          const force = (rad - distance) / rad;
+          const push = force * this.options.repelForce * 100;
+          p.vx -= (dx / distance) * push;
+          p.vy -= (dy / distance) * push;
+        }
       }
-      
-      p.vx += (p.baseX - p.x) * this.options.springForce;
-      p.vy += (p.baseY - p.y) * this.options.springForce;
-      
-      p.vx *= this.options.friction;
-      p.vy *= this.options.friction;
-      
+
+      p.vx = (p.vx + (p.baseX - p.x) * this.options.springForce) * this.options.friction;
+      p.vy = (p.vy + (p.baseY - p.y) * this.options.springForce) * this.options.friction;
       p.x += p.vx;
       p.y += p.vy;
-      
+
+      totalMotion += Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.baseX - p.x) + Math.abs(p.baseY - p.y);
+
       this.ctx.fillStyle = p.color;
-      this.ctx.fillRect(Math.round(p.x), Math.round(p.y), this.options.particleSize, this.options.particleSize);
+      this.ctx.fillRect((p.x + 0.5) | 0, (p.y + 0.5) | 0, this.options.particleSize, this.options.particleSize);
+    }
+
+    if (!pointerActive && totalMotion < this.particles.length * 0.08) {
+      this.isSettled = true;
     }
   }
 }
