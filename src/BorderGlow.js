@@ -1,32 +1,46 @@
 export function initBorderGlow() {
-  const getCenterOfElement = (el) => {
-    const rect = el.getBoundingClientRect();
-    return [rect.width / 2, rect.height / 2];
-  };
-
-  const getEdgeProximity = (el, x, y) => {
-    const [cx, cy] = getCenterOfElement(el);
+  const computeGlowMetrics = (rect, x, y) => {
+    const cx = rect.width * 0.5 || 1;
+    const cy = rect.height * 0.5 || 1;
     const dx = x - cx;
     const dy = y - cy;
+
     let kx = Infinity;
     let ky = Infinity;
     if (dx !== 0) kx = cx / Math.abs(dx);
     if (dy !== 0) ky = cy / Math.abs(dy);
-    return Math.min(Math.max(1 / Math.min(kx, ky), 0), 1);
+    const edge = Math.min(Math.max(1 / Math.min(kx, ky), 0), 1);
+
+    let degrees = 0;
+    if (dx !== 0 || dy !== 0) {
+      degrees = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+      if (degrees < 0) degrees += 360;
+    }
+
+    return { edge, degrees, pctX: (x / Math.max(1, rect.width)) * 100, pctY: (y / Math.max(1, rect.height)) * 100 };
   };
 
-  const getCursorAngle = (el, x, y) => {
-    const [cx, cy] = getCenterOfElement(el);
-    const dx = x - cx;
-    const dy = y - cy;
-    if (dx === 0 && dy === 0) return 0;
-    const radians = Math.atan2(dy, dx);
-    let degrees = radians * (180 / Math.PI) + 90;
-    if (degrees < 0) degrees += 360;
-    return degrees;
-  };
+  const cards = document.querySelectorAll('.fact-card, .focus-card, .current-card, .tool-card, .project-card');
 
-  const cards = document.querySelectorAll('.fact-card, .focus-card, .current-card, .tool-card, .project-card, .github-stat-card, .github-profile-card');
+  let activeCard = null;
+  let cachedRect = null;
+  let pendingClientX = 0;
+  let pendingClientY = 0;
+  let rafScheduled = false;
+
+  const flushGlowFrame = () => {
+    rafScheduled = false;
+    if (!activeCard || !cachedRect) return;
+
+    const x = pendingClientX - cachedRect.left;
+    const y = pendingClientY - cachedRect.top;
+    const { edge, degrees, pctX, pctY } = computeGlowMetrics(cachedRect, x, y);
+
+    activeCard.style.setProperty('--edge-proximity', `${(edge * 100).toFixed(2)}`);
+    activeCard.style.setProperty('--cursor-angle', `${degrees.toFixed(2)}deg`);
+    activeCard.style.setProperty('--glow-x', `${pctX.toFixed(1)}%`);
+    activeCard.style.setProperty('--glow-y', `${pctY.toFixed(1)}%`);
+  };
 
   cards.forEach(card => {
     if (card.classList.contains('border-glow-card')) return;
@@ -50,16 +64,33 @@ export function initBorderGlow() {
     pinnedChildren.forEach(c => card.appendChild(c));
     card.classList.add('border-glow-card');
 
+    card.addEventListener('pointerenter', () => {
+      activeCard = card;
+      cachedRect = card.getBoundingClientRect();
+    }, { passive: true });
+
     card.addEventListener('pointermove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      if (activeCard !== card || !cachedRect) {
+        activeCard = card;
+        cachedRect = card.getBoundingClientRect();
+      }
+      pendingClientX = e.clientX;
+      pendingClientY = e.clientY;
+      if (!rafScheduled) {
+        rafScheduled = true;
+        requestAnimationFrame(flushGlowFrame);
+      }
+    }, { passive: true });
 
-      const edge = getEdgeProximity(card, x, y);
-      const angle = getCursorAngle(card, x, y);
-
-      card.style.setProperty('--edge-proximity', `${(edge * 100).toFixed(3)}`);
-      card.style.setProperty('--cursor-angle', `${angle.toFixed(3)}deg`);
-    });
+    card.addEventListener('pointerleave', () => {
+      if (activeCard === card) {
+        activeCard = null;
+        cachedRect = null;
+      }
+    }, { passive: true });
   });
+
+  window.addEventListener('scroll', () => {
+    if (activeCard) cachedRect = activeCard.getBoundingClientRect();
+  }, { passive: true });
 }
