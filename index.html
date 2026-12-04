@@ -85,8 +85,9 @@
       <li><a href="#about" class="nav-link">About</a></li>
       <li><a href="#experience" class="nav-link">Experience</a></li>
       <li><a href="#skills" class="nav-link">Skills</a></li>
-      <li><a href="#certifications" class="nav-link">Certs</a></li>
-      <li><a href="#projects" class="nav-link">Projects</a></li>
+      <li><a href="#workflow" class="nav-link">Process</a></li>
+      <li><a href="#projects" class="nav-link" data-open-door="certificates">Certs</a></li>
+      <li><a href="#projects" class="nav-link">Vault</a></li>
       <li><a href="#contact" class="nav-link">Contact</a></li>
     </ul>
     <div class="nav-right-actions">
@@ -1047,280 +1048,110 @@
       </div>
     </section>
 
-    <!-- ═══ CERTIFICATIONS ═══ -->
-    <section class="section" id="certifications">
-      <div class="container">
-        <div class="section-eyebrow reveal-up">05 &mdash; Credentials</div>
-        <h2 class="section-title"><span data-count="19">0</span> Certs<br>&amp; Growing.</h2>
-        <p class="section-subtitle reveal-up">Validated expertise across AI, data, and professional domains from top
-          institutions worldwide.</p>
-        <div class="cert-3d-wrapper">
-          <div id="ripple-slider-container" class="ripple-slider-container">
-            <!-- WebGL Canvas injected by JS -->
-          </div>
-          <div class="cert-3d-info">
-            <div class="cert-3d-counter"><span id="c3d-cur">1</span> / <span id="c3d-tot">19</span></div>
-            <div class="cert-3d-text-area" id="c3d-text-area">
-              <div class="cert-3d-tag-row">
-                <span class="sticker-badge sticker-sm" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="9.5" r="5.5" fill="rgba(255,45,85,0.24)" stroke="#ff2d55" stroke-width="1.6" />
-                    <path d="M9.8 9.6l1.5 1.5 3-3" stroke="#ff9db4" stroke-width="1.6" />
-                    <path d="M8.8 14.2L7.5 20.5 12 18.2l4.5 2.3-1.3-6.3" stroke="#ff2d55" stroke-width="1.5" />
-                  </svg>
-                </span>
-                <span id="c3d-tag" class="cert-3d-tag">Professional</span>
-              </div>
-              <h3 id="c3d-title" class="cert-3d-title">CDAC AI/ML Internship</h3>
-              <p id="c3d-desc" class="cert-3d-desc">CDAC Patna &middot; July 2026</p>
-            </div>
-            <div class="cert-3d-nav">
-              <button id="c3d-prev" class="c3d-btn" aria-label="Previous card">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 12H5M12 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <button id="c3d-next" class="c3d-btn" aria-label="Next card">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ PROJECTS (Scene 3: Full-Frame 3D Curved Amphitheater Showcase) ═══ -->
-    <section class="section" id="projects">
+    <!-- ═══ THE SHOWCASE VAULT (Scene 3: 3D Opening Portal Doors — Projects · Websites · Certificates) ═══ -->
+    <section class="section" id="projects" data-vault-state="closed">
       <div class="cinema-frame projects-cinema-wrap">
         <div class="projects-top-bar">
           <div>
-            <div class="section-eyebrow reveal-up">06 &mdash; Selected Work</div>
-            <h2 class="section-title">Selected<br>Work.</h2>
+            <div class="section-eyebrow reveal-up">05 &mdash; Interactive Vault</div>
+            <h2 class="section-title">Every Door Opens<br>A Workshop.</h2>
+            <p class="section-subtitle reveal-up">Click any crimson portal door or tug the hanging cord &mdash; each opens into its own dedicated interactive popup space.</p>
           </div>
-          <div class="arc-controls-top">
-            <button type="button" id="arc-prev" class="c3d-btn cursor-target" aria-label="Previous project">&larr;</button>
-            <button type="button" id="arc-next" class="c3d-btn cursor-target" aria-label="Next project">&rarr;</button>
-            <button type="button" id="arc-mode-toggle" class="arc-mode-btn cursor-target">Grid View</button>
-          </div>
+
+          <!-- Hanging Door Pull-Cord (inspired by video/project.mp4 right cord) -->
+          <button type="button" class="vault-pull-rope cursor-target" id="vault-pull-rope" aria-label="Pull cord to cycle and enter a vault door" title="Pull Cord to Enter">
+            <span class="rope-mount" aria-hidden="true"></span>
+            <span class="rope-cord" aria-hidden="true"></span>
+            <span class="rope-bob" aria-hidden="true">
+              <span class="rope-bob-core"></span>
+            </span>
+            <span class="rope-hint">PULL CORD</span>
+          </button>
         </div>
 
-        <div class="projects-amphitheater-layout">
-          <!-- Left Vertical Project Index Rail -->
-          <aside class="arc-index-rail" aria-label="Project list">
-            <button type="button" class="arc-index-item active cursor-target"><span>01</span> ResuSmart</button>
-            <button type="button" class="arc-index-item cursor-target"><span>02</span> Sur Vibe</button>
-            <button type="button" class="arc-index-item cursor-target"><span>03</span> Life Expectancy AI</button>
-            <button type="button" class="arc-index-item cursor-target"><span>04</span> WhatsApp Analyzer</button>
-            <button type="button" class="arc-index-item cursor-target"><span>05</span> Class Map FLN</button>
-            <button type="button" class="arc-index-item cursor-target"><span>06</span> FreshGuard AI</button>
-            <button type="button" class="arc-index-item cursor-target"><span>07</span> AAPDA-MITRA</button>
-          </aside>
+        <!-- Stage 1: 3 Arched 3D Cyber-Portal Vault Doors -->
+        <div class="vault-doors-stage" id="vault-doors-stage" aria-label="Interactive showcase doors">
 
-          <!-- 3D Curved Amphitheater Stage -->
-          <div class="projects-arc-stage" id="projects-arc-stage">
-            <div class="arc-floor-glow" aria-hidden="true"></div>
-            <div class="projects-grid projects-arc-ring" id="projects-arc-ring">
+          <!-- DOOR 1: ENGINEERING PROJECTS -->
+          <button type="button" class="vault-door-card cursor-target" data-door="projects" aria-label="Open Door 1: Engineering Projects">
+            <span class="vault-arch-outer">
+              <span class="vault-portal-core">
+                <span class="vault-portal-ring"></span>
+                <span class="vault-portal-label">ENTER PROJECTS</span>
+              </span>
+              <span class="vault-door-leaf vault-leaf-crimson">
+                <span class="vault-door-bevel"></span>
+                <span class="sticker-badge sticker-lg vault-door-crest" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5" fill="rgba(255,45,85,0.28)" stroke="#ff2d55" stroke-width="1.6" />
+                    <path d="M9.5 10.5L7 12l2.5 1.5M14.5 10.5L17 12l-2.5 1.5M13 9.2l-2 5.6" stroke="#ff9db4" stroke-width="1.6" />
+                  </svg>
+                </span>
+                <span class="vault-door-tag">DOOR 01</span>
+                <span class="vault-door-handle" aria-hidden="true"></span>
+              </span>
+            </span>
+            <span class="vault-door-meta">
+              <span class="vault-door-name">Projects</span>
+              <span class="vault-door-count">6 AI/ML &amp; Engineering Builds</span>
+            </span>
+            <span class="vault-floor-pool" aria-hidden="true"></span>
+          </button>
 
-              <!-- 01: ResuSmart -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-media-slider">
-                    <picture>
-                      <source srcset="./projects/resusmart-1.webp" type="image/webp"><img src="./projects/resusmart-1.png"
-                        alt="ResuSmart 1" class="slide-item active" decoding="async" />
-                    </picture>
-                    <picture>
-                      <source srcset="./projects/resusmart-2.webp" type="image/webp"><img
-                        src="./projects/resusmart-2.png" alt="ResuSmart 2" class="slide-item"
-                        decoding="async" />
-                    </picture>
-                    <video class="slide-item" muted loop playsinline preload="none">
-                      <source src="./projects/resusmart-demo.webm" type="video/webm">
-                      <source src="./projects/resusmart-demo.mp4" type="video/mp4">
-                    </video>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">ResuSmart</h3>
-                    <div class="project-tags"><span>AI Prototyping</span><span>NLP</span><span>Frontend</span></div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">ResuSmart</h3>
-                    <a href="https://github.com/Aniketsingh-45/resusmart-ats-resume-builder" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">GitHub &nearr;</a>
-                  </div>
-                  <p class="project-blurb">ATS-friendly resume builder engineered for real recruiter scoring.</p>
-                  <p class="project-desc">AI-powered web application designed to help candidates build Applicant Tracking System (ATS)-friendly resumes, analyze job descriptions with NLP, and maximize interview shortlisting.</p>
-                  <p class="project-learnings">AI-Assisted Prototyping &middot; NLP &middot; Frontend Tech</p>
-                </div>
-              </div>
+          <!-- DOOR 2: LIVE WEBSITES (showcase/index.html + Sur Vibe) -->
+          <button type="button" class="vault-door-card cursor-target" data-door="websites" aria-label="Open Door 2: Live Websites Showcase">
+            <span class="vault-arch-outer">
+              <span class="vault-portal-core vault-core-cyan">
+                <span class="vault-portal-ring"></span>
+                <span class="vault-portal-label">ENTER WEBSITES</span>
+              </span>
+              <span class="vault-door-leaf vault-leaf-cyan">
+                <span class="vault-door-bevel"></span>
+                <span class="sticker-badge sticker-lg vault-door-crest" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.5" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
+                    <ellipse cx="12" cy="12" rx="3.8" ry="8.5" stroke="#ff9db4" stroke-width="1.4" />
+                    <path d="M4.2 9.5h15.6M4.2 14.5h15.6" stroke="rgba(255,157,180,0.75)" stroke-width="1.3" />
+                  </svg>
+                </span>
+                <span class="vault-door-tag">DOOR 02</span>
+                <span class="vault-door-handle" aria-hidden="true"></span>
+              </span>
+            </span>
+            <span class="vault-door-meta">
+              <span class="vault-door-name">Websites</span>
+              <span class="vault-door-count">11 Live Showcase Portals</span>
+            </span>
+            <span class="vault-floor-pool vault-pool-cyan" aria-hidden="true"></span>
+          </button>
 
-              <!-- 02: Sur Vibe -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-visual-cover cover-sur-vibe">
-                    <div class="cover-glow"></div>
-                    <span class="cover-badge">LIVE PLATFORM</span>
-                    <div class="cover-eq"><span></span><span></span><span></span><span></span><span></span></div>
-                    <h4>SUR VIBE</h4>
-                    <p>subhrkbuzz.com</p>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">Sur Vibe</h3>
-                    <div class="project-tags"><span>Firebase</span><span>Auth</span><span>Music Streaming</span></div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">Sur Vibe</h3>
-                    <a href="https://subhrkbuzz.com" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">Live &nearr;</a>
-                  </div>
-                  <p class="project-blurb">Production music streaming platform managed end-to-end.</p>
-                  <p class="project-desc">Independently developed and actively managing Sur Vibe with Firebase integration, user authentication, catalog management, and continuous streaming optimizations.</p>
-                  <p class="project-learnings">Firebase &middot; Authentication &middot; Full-Stack Production</p>
-                </div>
-              </div>
+          <!-- DOOR 3: CERTIFICATES -->
+          <button type="button" class="vault-door-card cursor-target" data-door="certificates" aria-label="Open Door 3: Verified Certificates">
+            <span class="vault-arch-outer">
+              <span class="vault-portal-core vault-core-gold">
+                <span class="vault-portal-ring"></span>
+                <span class="vault-portal-label">ENTER CERTIFICATES</span>
+              </span>
+              <span class="vault-door-leaf vault-leaf-gold">
+                <span class="vault-door-bevel"></span>
+                <span class="sticker-badge sticker-lg vault-door-crest" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="9.5" r="5.5" fill="rgba(255,45,85,0.26)" stroke="#ff2d55" stroke-width="1.6" />
+                    <path d="M9.8 9.6l1.5 1.5 3-3" stroke="#ff9db4" stroke-width="1.7" />
+                    <path d="M8.8 14.2L7.5 20.5 12 18.2l4.5 2.3-1.3-6.3" stroke="#ff2d55" stroke-width="1.5" />
+                  </svg>
+                </span>
+                <span class="vault-door-tag">DOOR 03</span>
+                <span class="vault-door-handle" aria-hidden="true"></span>
+              </span>
+            </span>
+            <span class="vault-door-meta">
+              <span class="vault-door-name">Certificates</span>
+              <span class="vault-door-count">19 Verified Credentials</span>
+            </span>
+            <span class="vault-floor-pool vault-pool-gold" aria-hidden="true"></span>
+          </button>
 
-              <!-- 03: End-to-End Life Expectancy Pipeline -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-visual-cover cover-ml-pipeline">
-                    <div class="cover-glow"></div>
-                    <span class="cover-badge">ML PIPELINE</span>
-                    <h4>XGBOOST + SHAP</h4>
-                    <p>FastAPI &rarr; Docker &rarr; Streamlit</p>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">Life Expectancy AI</h3>
-                    <div class="project-tags"><span>Python</span><span>XGBoost</span><span>SHAP</span><span>FastAPI</span><span>Docker</span></div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">Life Expectancy Pipeline</h3>
-                    <a href="https://github.com/Aniketsingh-45/Life-expectancy-" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">GitHub &nearr;</a>
-                  </div>
-                  <p class="project-blurb">Explainable containerized ML deployed on FastAPI + Streamlit.</p>
-                  <p class="project-desc">End-to-end containerized machine learning pipeline pairing XGBoost regression with SHAP feature explainability, served over FastAPI and an interactive Streamlit dashboard.</p>
-                  <p class="project-learnings">Python &middot; XGBoost &middot; SHAP &middot; FastAPI &middot; Docker</p>
-                </div>
-              </div>
-
-              <!-- 04: WhatsApp Chat Analyzer -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-visual-cover cover-chat-viz">
-                    <div class="cover-glow"></div>
-                    <span class="cover-badge">DATA ANALYTICS</span>
-                    <h4>CHAT INSIGHTS</h4>
-                    <p>Pandas &middot; NumPy &middot; Visuals</p>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">WhatsApp Analyzer</h3>
-                    <div class="project-tags"><span>Python</span><span>Pandas</span><span>NumPy</span><span>Streamlit</span></div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">WhatsApp Chat Analyzer</h3>
-                    <a href="https://github.com/Aniketsingh-45/whatsapp_chat_analysis" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">GitHub &nearr;</a>
-                  </div>
-                  <p class="project-blurb">Deep conversation metrics, activity heatmaps &amp; emoji telemetry.</p>
-                  <p class="project-desc">Python analytics engine extracting conversation patterns, active user timelines, word-cloud frequencies, and emoji breakdowns through interactive Streamlit visualizations.</p>
-                  <p class="project-learnings">Python &middot; Pandas &middot; NumPy &middot; Data Visualization</p>
-                </div>
-              </div>
-
-              <!-- 05: Class Map — AI-Powered FLN -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-visual-cover cover-class-map">
-                    <div class="cover-glow"></div>
-                    <span class="cover-badge">EDTECH AI</span>
-                    <h4>CLASS MAP</h4>
-                    <p>Speech + Slate OCR &rarr; Learning Plans</p>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">Class Map FLN</h3>
-                    <div class="project-tags"><span>Speech AI</span><span>Slate Analysis</span><span>EdTech</span></div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">Class Map &mdash; FLN AI</h3>
-                    <a href="https://github.com/Aniketsingh-45/class-map" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">GitHub &nearr;</a>
-                  </div>
-                  <p class="project-blurb">Multimodal Hindi reading &amp; math diagnostics for teachers.</p>
-                  <p class="project-desc">AI-powered educational platform assessing children&apos;s Hindi reading and mathematics using speech recognition and handwritten slate analysis to identify learning gaps and generate personalized plans.</p>
-                  <p class="project-learnings">Speech Recognition &middot; Slate Vision &middot; Adaptive Learning</p>
-                </div>
-              </div>
-
-              <!-- 06: FreshGuard — AI Fact Verification -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-visual-cover cover-freshguard">
-                    <div class="cover-glow"></div>
-                    <span class="cover-badge">LLM VERIFICATION</span>
-                    <h4>FRESHGUARD</h4>
-                    <p>Live Search &middot; Freshness Score</p>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">FreshGuard</h3>
-                    <div class="project-tags"><span>LLM Safety</span><span>Web Search</span><span>Reasoning</span></div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">FreshGuard AI</h3>
-                    <a href="https://github.com/Aniketsingh-45/FreshGuard" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">GitHub &nearr;</a>
-                  </div>
-                  <p class="project-blurb">Catching stale or hallucinated LLM claims in real time.</p>
-                  <p class="project-desc">AI verification system detecting outdated or inaccurate information in LLM responses via real-time web search, evidence-based reasoning, and automated freshness scoring.</p>
-                  <p class="project-learnings">Evidence Reasoning &middot; Real-Time Retrieval &middot; AI Trust</p>
-                </div>
-              </div>
-
-              <!-- 07: AAPDA-MITRA -->
-              <div class="project-card">
-                <div class="project-img-wrapper">
-                  <div class="project-media-slider">
-                    <picture>
-                      <source srcset="./projects/aapda.webp" type="image/webp"><img src="./projects/aapda.jpg"
-                        alt="AAPDA-MITRA" class="slide-item active" loading="lazy" />
-                    </picture>
-                  </div>
-                  <div class="project-overlay">
-                    <h3 class="overlay-title">AAPDA-MITRA</h3>
-                    <div class="project-tags">
-                      <span>Python</span><span>TensorFlow</span><span>LSTM</span><span>Streamlit</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="project-info">
-                  <div class="project-header">
-                    <h3 class="project-name">AAPDA-MITRA</h3>
-                    <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
-                      class="project-link-btn">GitHub &nearr;</a>
-                  </div>
-                  <p class="project-blurb">Bihar floods predicted before they happen &mdash; 87% accuracy.</p>
-                  <p class="project-desc">AI flood prediction dashboard built at CDAC Patna for 5 high-risk districts in Bihar using an LSTM + Random Forest ensemble with real-time alerts.</p>
-                  <p class="project-learnings">Domain Knowledge &middot; TensorFlow &middot; Disaster Tech</p>
-                </div>
-              </div>
-
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -1328,79 +1159,170 @@
     <!-- ═══ GITHUB ═══ -->
     <section class="section" id="github">
       <div class="container">
-        <div class="section-eyebrow reveal-up">07 &mdash; Open Source</div>
-        <h2 class="section-title">On GitHub.</h2>
-        <div class="github-container-split reveal-up">
+        <div class="gh-section-head">
+          <div>
+            <div class="section-eyebrow reveal-up">06 &mdash; Open Source Telemetry</div>
+            <h2 class="section-title">On GitHub.</h2>
+          </div>
+          <div class="gh-live-pill" id="gh-live-pill">
+            <span class="avail-dot" aria-hidden="true"></span>
+            <span id="gh-sync-label">SYNCING STREAM...</span>
+          </div>
+        </div>
 
-          <!-- Left: Profile Card -->
-          <div class="github-profile-card">
-            <div class="github-profile-header">
+        <div class="github-command-deck reveal-up">
+          <!-- Left Column: Identity, Live KPIs & Language Spectrum -->
+          <aside class="github-identity-panel github-panel-surface">
+            <div class="gh-id-top">
               <div class="github-avatar-wrapper">
-                <img id="gh-avatar" src="https://github.com/identicons/aniketsingh-45.png" alt="GitHub Avatar"
+                <img id="gh-avatar" src="https://avatars.githubusercontent.com/u/262751282?v=4" alt="Aniket Singh GitHub Avatar"
                   class="github-avatar" loading="lazy" />
               </div>
               <div class="github-user-info">
-                <h3 id="gh-name">Aniket Singh</h3>
+                <span class="gh-role-tag">CORE MAINTAINER</span>
+                <h3 id="gh-name">Aniket singh</h3>
                 <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer" class="gh-handle"
                   id="gh-handle">@Aniketsingh-45</a>
               </div>
             </div>
-            <p id="gh-bio" class="github-bio">Loading...</p>
-            <div class="github-cta" style="margin-top: 1rem;">
+
+            <p id="gh-bio" class="github-bio">CSE Student | Web Developer | Python | Exploring AI &amp; Machine Learning | Always learning, Always building</p>
+
+            <!-- 3 Live Telemetry Counters -->
+            <div class="gh-kpi-grid">
+              <div class="gh-kpi-tile">
+                <span class="sticker-badge sticker-sm" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.5 6.5c0-1.1.9-2 2-2h4.2l1.8 2h5c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2h-11c-1.1 0-2-.9-2-2v-11z" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
+                  </svg>
+                </span>
+                <div class="gh-kpi-val" id="gh-repos">23</div>
+                <div class="gh-kpi-label">Repos</div>
+              </div>
+              <div class="gh-kpi-tile">
+                <span class="sticker-badge sticker-sm" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 14l4-4 3.5 3.5L19 6" stroke="#ff9db4" stroke-width="1.8" />
+                    <path d="M15 6h4v4" stroke="#ff2d55" stroke-width="1.6" />
+                  </svg>
+                </span>
+                <div class="gh-kpi-val" id="gh-contribs-total">1224</div>
+                <div class="gh-kpi-label">Year Contribs</div>
+              </div>
+              <div class="gh-kpi-tile">
+                <span class="sticker-badge sticker-sm" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
+                  </svg>
+                </span>
+                <div class="gh-kpi-val" id="gh-streak">--</div>
+                <div class="gh-kpi-label">Day Streak</div>
+              </div>
+            </div>
+
+            <!-- Repository Language Spectrum -->
+            <div class="gh-lang-box">
+              <div class="gh-lang-head">
+                <span>STACK TELEMETRY</span>
+                <span id="gh-joined">SINCE 2026</span>
+              </div>
+              <div class="gh-lang-bar" id="gh-lang-bar" aria-label="Language distribution"></div>
+              <div class="gh-lang-legend" id="gh-lang-legend"></div>
+            </div>
+
+            <div class="gh-id-actions">
               <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
-                class="btn-outline">View GitHub Profile &nearr;</a>
+                class="btn-primary cursor-target">Follow on GitHub &nearr;</a>
+              <button type="button" id="gh-copy-handle-btn" class="gh-copy-btn cursor-target">@Aniketsingh-45</button>
+            </div>
+          </aside>
+
+          <!-- Right Column: Interactive Contribution Matrix + Recent Repositories -->
+          <div class="github-telemetry-col">
+            <div class="github-contrib-panel github-panel-surface">
+              <div class="gh-contrib-header">
+                <div class="gh-contrib-title-group">
+                  <span class="sticker-badge sticker-md" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3.5" y="4.5" width="7" height="7" rx="1.5" fill="rgba(255,45,85,0.35)" stroke="#ff2d55" stroke-width="1.5" />
+                      <rect x="13.5" y="4.5" width="7" height="7" rx="1.5" fill="rgba(255,45,85,0.18)" stroke="#ff9db4" stroke-width="1.5" />
+                      <rect x="3.5" y="14.5" width="7" height="7" rx="1.5" fill="rgba(255,45,85,0.18)" stroke="#ff9db4" stroke-width="1.5" />
+                      <rect x="13.5" y="14.5" width="7" height="7" rx="1.5" fill="rgba(255,45,85,0.6)" stroke="#ff2d55" stroke-width="1.5" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 class="gh-panel-title">Contribution Matrix</h3>
+                    <p class="gh-panel-sub" id="gh-contrib-summary">Rolling 12-month commit telemetry</p>
+                  </div>
+                </div>
+
+                <div class="gh-contrib-controls">
+                  <div class="gh-mode-tabs" role="tablist" aria-label="Contribution view mode">
+                    <button type="button" class="gh-mode-btn active cursor-target" data-gh-mode="matrix" aria-selected="true">Matrix</button>
+                    <button type="button" class="gh-mode-btn cursor-target" data-gh-mode="pulse" aria-selected="false">Velocity</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="gh-readout-strip">
+                <span class="gh-readout-dot" aria-hidden="true"></span>
+                <span id="gh-contrib-readout">Hover any cell to inspect daily commit activity</span>
+              </div>
+
+              <!-- View A: 53x7 Contribution Heatmap Grid -->
+              <div class="gh-heatmap-scroll" id="gh-heatmap-scroll">
+                <div class="gh-heatmap-frame">
+                  <div class="gh-months-row" id="gh-months-row" aria-hidden="true"></div>
+                  <div class="gh-heatmap-body">
+                    <div class="gh-days-col" aria-hidden="true">
+                      <span></span>
+                      <span>Mon</span>
+                      <span></span>
+                      <span>Wed</span>
+                      <span></span>
+                      <span>Fri</span>
+                      <span></span>
+                    </div>
+                    <div class="gh-heatmap-grid" id="gh-heatmap-grid" role="grid" aria-label="GitHub daily contributions heatmap"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- View B: Weekly Velocity Sparkline Area Chart -->
+              <div class="gh-pulse-wrap" id="gh-pulse-wrap" hidden>
+                <svg id="gh-pulse-svg" class="gh-pulse-svg" viewBox="0 0 760 156" preserveAspectRatio="none" aria-label="Weekly commit velocity chart"></svg>
+                <div class="gh-pulse-caption">
+                  <span>53-Week Rolling Velocity</span>
+                  <span id="gh-pulse-peak">Peak Week: --</span>
+                </div>
+              </div>
+
+              <div class="gh-contrib-footer">
+                <div class="gh-streak-badges">
+                  <span class="gh-mini-stat">Best Day <strong id="gh-peak-day">--</strong></span>
+                  <span class="gh-mini-stat">Longest Streak <strong id="gh-longest-streak">--</strong></span>
+                </div>
+                <div class="gh-legend-scale" aria-label="Contribution intensity legend">
+                  <span>Less</span>
+                  <span class="gh-cell" data-level="0"></span>
+                  <span class="gh-cell" data-level="1"></span>
+                  <span class="gh-cell" data-level="2"></span>
+                  <span class="gh-cell" data-level="3"></span>
+                  <span class="gh-cell" data-level="4"></span>
+                  <span>More</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Repositories Rack -->
+            <div class="github-repos-panel github-panel-surface">
+              <div class="gh-repos-header">
+                <span class="gh-repos-kicker">RECENTLY PUSHED REPOSITORIES</span>
+                <a href="https://github.com/Aniketsingh-45?tab=repositories" target="_blank" rel="noopener noreferrer" class="gh-all-repos-link">Browse All &nearr;</a>
+              </div>
+              <div class="gh-repos-grid" id="gh-repos-list"></div>
             </div>
           </div>
-
-          <!-- Right: Stats Grid -->
-          <div class="github-stats-grid">
-            <div class="github-stat-card">
-              <span class="sticker-badge sticker-md" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4.5 6.5c0-1.1.9-2 2-2h4.2l1.8 2h5c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2h-11c-1.1 0-2-.9-2-2v-11z" fill="rgba(255,45,85,0.2)" stroke="#ff2d55" stroke-width="1.6" />
-                  <circle cx="10" cy="12" r="1.4" fill="#ff9db4" />
-                  <circle cx="15" cy="15" r="1.4" fill="#ff9db4" />
-                  <path d="M10 13.4v3M10 12h3.5a1.5 1.5 0 0 1 1.5 1.5" stroke="#ff9db4" stroke-width="1.4" />
-                </svg>
-              </span>
-              <div class="github-stat-num" id="gh-repos">0</div>
-              <div class="github-stat-label">Public Repos</div>
-            </div>
-            <div class="github-stat-card">
-              <span class="sticker-badge sticker-md" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="5" width="16" height="15" rx="2.5" fill="rgba(255,45,85,0.18)" stroke="#ff2d55" stroke-width="1.6" />
-                  <path d="M8 3.5v3M16 3.5v3M4 9.5h16" stroke="#ff9db4" stroke-width="1.5" />
-                  <rect x="7.5" y="12.5" width="2.5" height="2.5" rx="0.5" fill="#ff2d55" />
-                  <rect x="11.2" y="12.5" width="2.5" height="2.5" rx="0.5" fill="#ff9db4" />
-                  <rect x="14.9" y="12.5" width="2.5" height="2.5" rx="0.5" fill="#ff2d55" />
-                </svg>
-              </span>
-              <div class="github-stat-num" id="gh-joined">----</div>
-              <div class="github-stat-label">Joined GitHub</div>
-            </div>
-            <div class="github-stat-card">
-              <span class="sticker-badge sticker-md" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="rgba(255,45,85,0.18)" stroke="#ff2d55" stroke-width="1.6" />
-                  <path d="M6.5 13h2.2l1.8-4 2.4 6 1.8-3H18" stroke="#ff9db4" stroke-width="1.6" />
-                </svg>
-              </span>
-              <div class="github-stat-state">Consistent</div>
-              <div class="github-stat-label">Actively Pushing</div>
-            </div>
-            <div class="github-stat-card">
-              <span class="sticker-badge sticker-md" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="rgba(255,45,85,0.24)" stroke="#ff2d55" stroke-width="1.6" />
-                  <circle cx="12" cy="11.5" r="1.5" fill="#ff9db4" />
-                </svg>
-              </span>
-              <div class="github-stat-state">Builder DNA</div>
-              <div class="github-stat-label">Open Source Curious</div>
-            </div>
-          </div>
-
         </div>
       </div>
     </section>
@@ -1410,7 +1332,7 @@
       <div class="container">
         <div class="contact-grid">
           <div class="contact-info">
-            <div class="section-eyebrow reveal-up">08 &mdash; Connect</div>
+            <div class="section-eyebrow reveal-up">07 &mdash; Connect</div>
             <h2 class="section-title">Let&apos;s create<br>something<br>extraordinary.</h2>
             <p class="contact-intro reveal-up">Whether you have a project idea, an internship opportunity, or just want
               to talk about AI &mdash; my inbox is always open. No bots, just me.</p>
@@ -1439,64 +1361,169 @@
             </div>
           </div>
 
-          <!-- Right Column: Morphing Popover -->
-          <div class="contact-form-wrapper"
-            style="display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; height: 100%; width: 100%;">
+          <!-- Right Column: Dual Morphing Action Dock (Connect LinkedIn + Send Message) -->
+          <div class="contact-form-wrapper">
             <div id="contact-popover-container"
               style="position: relative; width: 100%; max-width: 480px; display: flex; justify-content: flex-end;">
-              <button id="contact-trigger-btn" class="creepy-btn cursor-target" style="border-radius: 16px;">
-                <span class="creepy-base">
-                  <span class="creepy-eye"><span class="creepy-pupil"></span></span>
-                  <span class="creepy-eye"><span class="creepy-pupil"></span></span>
-                </span>
-                <span class="creepy-cover"
-                  style="border: 1px solid rgba(255, 45, 85, 0.6); color: #fff; background: linear-gradient(135deg, rgba(255,45,85,0.8), rgba(255,45,85,0.2)); backdrop-filter: blur(10px); padding: 18px 40px; border-radius: 16px; font-family: var(--font-heading); font-size: 16px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(255,45,85,0.2);">
-                  <span>Send Message</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M22 2L11 13"></path>
-                    <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
-                  </svg>
-                </span>
-              </button>
+              <div class="contact-trigger-dock">
+                <button type="button" id="linkedin-trigger-btn" class="creepy-btn cursor-target" style="border-radius: 16px;">
+                  <span class="creepy-base">
+                    <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                    <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                  </span>
+                  <span class="creepy-cover li-creepy-cover">
+                    <span>LinkedIn</span>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                    </svg>
+                  </span>
+                </button>
 
-              <!-- Morphing Popover -->
-              <div id="contact-popover" class="contact-popover-hidden" style="width: 100%;">
+                <button id="contact-trigger-btn" class="creepy-btn cursor-target" style="border-radius: 16px;">
+                  <span class="creepy-base">
+                    <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                    <span class="creepy-eye"><span class="creepy-pupil"></span></span>
+                  </span>
+                  <span class="creepy-cover"
+                    style="border: 1px solid rgba(255, 45, 85, 0.6); color: #fff; background: linear-gradient(135deg, rgba(255,45,85,0.8), rgba(255,45,85,0.2)); backdrop-filter: blur(10px); padding: 18px 34px; border-radius: 16px; font-family: var(--font-heading); font-size: 16px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(255,45,85,0.2);">
+                    <span>Send Message</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 2L11 13"></path>
+                      <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <!-- Morphing LinkedIn Holographic Profile Popover -->
+              <div id="linkedin-popover" class="contact-popover-hidden" style="width: 100%;" data-lenis-prevent>
+                <div class="linkedin-connect-card" id="linkedin-connect-card">
+                  <div class="li-card-glare" aria-hidden="true"></div>
+                  <div class="li-card-scanline" aria-hidden="true"></div>
+                  <div class="li-pulse-shockwave" id="li-pulse-shockwave" aria-hidden="true"></div>
+
+                  <div class="li-top-bar">
+                    <div class="li-brand-lockup">
+                      <span class="li-badge-in" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                        </svg>
+                      </span>
+                      <span class="li-slug">in/aniketsingh45</span>
+                    </div>
+                    <div class="li-top-pills">
+                      <span class="li-conn-pill">476 connections</span>
+                      <span class="li-open-pill"><span class="avail-dot"></span>Open to Connect</span>
+                      <button type="button" id="linkedin-close-btn" class="li-close-x cursor-target" aria-label="Close LinkedIn profile card">&times;</button>
+                    </div>
+                  </div>
+
+                  <div class="li-banner-strip" aria-hidden="true">
+                    <span class="li-banner-role">B.Tech CSE &middot; Aspiring AI/ML Engineer</span>
+                    <span class="li-banner-motto">LEARN / BUILD / GROW</span>
+                  </div>
+
+                  <div class="li-identity-row">
+                    <div class="li-avatar-orbit">
+                      <div class="li-orbit-ring" aria-hidden="true">
+                        <span class="li-orbit-node li-node-a"></span>
+                        <span class="li-orbit-node li-node-b"></span>
+                      </div>
+                      <img src="./about/linkedin-avatar.jpg" alt="Aniket Singh LinkedIn profile photo" class="li-avatar-img" loading="lazy" />
+                      <span class="li-verify-tick" title="Verified LinkedIn Profile" aria-hidden="true">
+                        <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M3.5 8.5l2.8 2.8 6.2-6.2" />
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div class="li-meta">
+                      <div class="li-name-row">
+                        <h3 class="li-name">Aniket Singh</h3>
+                        <span class="li-pronouns">He/Him</span>
+                      </div>
+                      <p class="li-headline">CSE Student | Web Developer | Python | Exploring AI &amp; Machine Learning | Always learning, Always building</p>
+                      <div class="li-highlight-chips">
+                        <span>Bihar Engineering University, Patna</span>
+                        <span>Patna, Bihar, India</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Animated Live Connection Bridge Wave -->
+                  <div class="li-signal-bridge" aria-hidden="true">
+                    <span class="li-node-pill">YOU</span>
+                    <svg class="li-bridge-svg" viewBox="0 0 260 28" preserveAspectRatio="none">
+                      <path class="li-bridge-track" d="M 4 14 Q 68 2, 130 14 T 256 14" />
+                      <path class="li-bridge-pulse" d="M 4 14 Q 68 2, 130 14 T 256 14" />
+                    </svg>
+                    <span class="li-node-pill li-node-target">ANIKET</span>
+                  </div>
+
+                  <div class="li-actions-row">
+                    <a href="https://www.linkedin.com/in/aniketsingh45/" target="_blank" rel="noopener noreferrer"
+                      id="linkedin-connect-cta" class="li-connect-btn cursor-target">
+                      <span class="li-btn-pulse-dot" aria-hidden="true"></span>
+                      <span>Connect on LinkedIn</span>
+                      <span class="li-btn-arrow">&nearr;</span>
+                    </a>
+                    <button type="button" id="li-copy-url-btn" class="li-copy-url-btn cursor-target" aria-label="Copy LinkedIn profile URL">Copy URL</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Morphing Contact Message Popover -->
+              <div id="contact-popover" class="contact-popover-hidden" style="width: 100%;" data-lenis-prevent>
                 <form class="contact-form" id="contact-form" novalidate style="opacity: 0;">
-                  <div class="input-group">
-                    <input type="text" id="name" name="name" placeholder=" " autocomplete="name" aria-describedby="name-error" />
-                    <label for="name">Your Name</label>
-                    <span class="input-error" id="name-error" role="alert">Please enter your name.</span>
+                  <div class="msg-console-head">
+                    <div class="msg-head-left">
+                      <span class="msg-head-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M22 2L11 13" />
+                          <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+                        </svg>
+                      </span>
+                      <div>
+                        <span class="msg-kicker">DIRECT DISPATCH // NO BOTS</span>
+                        <h3 class="msg-title">Send a Message</h3>
+                      </div>
+                    </div>
+                    <div class="msg-head-right">
+                      <span class="msg-reply-pill"><span class="avail-dot"></span>Reply &lt; 24h</span>
+                      <button type="button" id="contact-close-x" class="msg-close-x cursor-target" aria-label="Close message form">&times;</button>
+                    </div>
                   </div>
-                  <div class="input-group">
-                    <input type="email" id="email" name="email" placeholder=" " autocomplete="email" aria-describedby="email-error" />
-                    <label for="email">Email Address</label>
-                    <span class="input-error" id="email-error" role="alert">Please enter a valid email address.</span>
+
+                  <div class="msg-topic-row" role="group" aria-label="Quick topic selector">
+                    <button type="button" class="msg-topic-chip cursor-target" data-topic="AI / ML Project">AI / ML Project</button>
+                    <button type="button" class="msg-topic-chip cursor-target" data-topic="Full-Stack Build">Full-Stack Build</button>
+                    <button type="button" class="msg-topic-chip cursor-target" data-topic="Internship">Internship</button>
+                    <button type="button" class="msg-topic-chip cursor-target" data-topic="Collaboration">Collaboration</button>
                   </div>
+
+                  <div class="contact-form-row">
+                    <div class="input-group">
+                      <input type="text" id="name" name="name" placeholder=" " autocomplete="name" aria-describedby="name-error" />
+                      <label for="name">Your Name</label>
+                      <span class="input-error" id="name-error" role="alert">Please enter your name.</span>
+                    </div>
+                    <div class="input-group">
+                      <input type="email" id="email" name="email" placeholder=" " autocomplete="email" aria-describedby="email-error" />
+                      <label for="email">Email Address</label>
+                      <span class="input-error" id="email-error" role="alert">Please enter a valid email address.</span>
+                    </div>
+                  </div>
+
                   <div class="input-group">
-                    <textarea id="message" name="message" rows="5" placeholder=" " aria-describedby="message-error"></textarea>
+                    <textarea id="message" name="message" rows="4" placeholder=" " aria-describedby="message-error"></textarea>
                     <label for="message">Project Details</label>
                     <span class="input-error" id="message-error" role="alert">Please enter your message.</span>
                   </div>
-                  <div class="form-actions" style="display: flex; gap: 16px; margin-top: 24px;">
-                    <button type="button" id="contact-close-btn" class="creepy-btn cursor-target"
-                      style="border-radius: 12px; flex-shrink: 0;">
-                      <span class="creepy-base" style="align-items: center; justify-content: center; padding: 0;">
-                        <span class="creepy-eye" style="width: 8px; height: 8px;"><span class="creepy-pupil"
-                            style="width: 4px; height: 4px;"></span></span>
-                        <span class="creepy-eye" style="width: 8px; height: 8px;"><span class="creepy-pupil"
-                            style="width: 4px; height: 4px;"></span></span>
-                      </span>
-                      <span class="creepy-cover btn-outline"
-                        style="padding: 14px; border-radius: 12px; min-height: 48px; min-width: 48px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); border-color: rgba(255,255,255,0.1); margin: 0; border-width: 1px;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18"></line>
-                          <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                      </span>
-                    </button>
-                    <button type="submit" class="creepy-btn cursor-target" id="submit-btn"
+
+                  <div class="form-actions">
+                    <button type="button" id="contact-close-btn" class="msg-cancel-btn cursor-target">Cancel</button>
+                    <button type="submit" class="creepy-btn cursor-target msg-submit-creepy" id="submit-btn"
                       style="flex: 1; border-radius: 12px; min-width: 0; min-height: 48px;">
                       <span class="creepy-base">
                         <span class="creepy-eye"><span class="creepy-pupil"></span></span>
@@ -1504,7 +1531,7 @@
                       </span>
                       <span class="creepy-cover btn-submit"
                         style="border-radius: 12px; width: 100%; height: 100%; margin: 0;">
-                        <span class="btn-text">Submit Message</span>
+                        <span class="btn-text">Submit Message &nearr;</span>
                         <div class="btn-success-overlay">
                           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-linecap="round" stroke-linejoin="round"
                             style="margin-right:8px; vertical-align:middle;">
@@ -1526,8 +1553,8 @@
 
     <!-- ═══ FINALE CURTAIN (Scene 4: Monumental Typographic Smoke Finale) ═══ -->
     <section class="finale-stage" id="finale" aria-label="Aniket Singh showcase">
-      <div class="finale-mega-text" aria-hidden="true">ANIKET</div>
       <canvas id="finale-smoke-canvas"></canvas>
+      <div class="finale-mega-text" aria-hidden="true">ANIKET</div>
       <img src="/me.png" alt="Aniket Singh" class="finale-portrait" loading="lazy" />
       <div class="finale-caption">AI / ML Engineer &middot; Full Stack Builder &middot; Patna, India</div>
     </section>
@@ -1570,8 +1597,9 @@
             <li><a href="#about">About</a></li>
             <li><a href="#experience">Experience</a></li>
             <li><a href="#skills">Skills</a></li>
-            <li><a href="#certifications">Certifications</a></li>
-            <li><a href="#projects">Projects</a></li>
+            <li><a href="#workflow">Process</a></li>
+            <li><a href="#projects" data-open-door="certificates">Certificates</a></li>
+            <li><a href="#projects">Vault</a></li>
             <li><a href="#contact">Contact</a></li>
           </ul>
         </div>
@@ -1627,15 +1655,291 @@
     </div>
   </footer>
   </div>
+  <!-- Full-Screen Portal Workshop Overlay (Popup Stage opened from 3 Doors) -->
+  <div id="vault-portal-overlay" class="vault-portal-overlay" role="dialog" aria-modal="true" aria-label="Interactive Workshop Showcase" hidden>
+    <div id="vault-portal-void" class="vault-portal-void" aria-hidden="true"></div>
+    <div class="vault-popup-dialog" id="vault-popup-dialog">
+      <div class="vault-workshop-bar">
+        <button type="button" id="vault-back-btn" class="vault-back-btn cursor-target">
+          <span>&larr;</span> Back to Doors
+        </button>
+        <div class="vault-room-tabs" role="tablist" aria-label="Switch workshop room">
+          <button type="button" class="vault-room-tab cursor-target" data-door="projects">01 Projects <span>6</span></button>
+          <button type="button" class="vault-room-tab cursor-target" data-door="websites">02 Websites <span>11</span></button>
+          <button type="button" class="vault-room-tab cursor-target" data-door="certificates">03 Certificates <span>19</span></button>
+        </div>
+        <button type="button" id="vault-close-x" class="vault-close-x cursor-target" aria-label="Close workshop popup">&times;</button>
+        <div class="vault-scroll-track" aria-hidden="true"><div id="vault-scroll-progress" class="vault-scroll-progress"></div></div>
+      </div>
+
+      <div class="vault-popup-scroll" id="vault-popup-scroll" data-lenis-prevent>
+        <!-- WORKSHOP 1: ENGINEERING PROJECTS (Spread Alternating Showcase Rows) -->
+        <div class="workshop-panel" id="workshop-panel-projects" data-panel="projects">
+          <div class="workshop-panel-head">
+            <span class="sticker-badge sticker-md" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
+                <path d="M9.5 10.5L7 12l2.5 1.5M14.5 10.5L17 12l-2.5 1.5" stroke="#ff9db4" stroke-width="1.5" />
+              </svg>
+            </span>
+            <div>
+              <div class="workshop-kicker">WORKSHOP 01 // AI, ML &amp; ENGINEERING</div>
+              <h3 class="workshop-heading">Flagship Systems &amp; Research Builds</h3>
+            </div>
+          </div>
+
+          <div class="workshop-rows-stack">
+            <!-- 01: ResuSmart -->
+            <article class="project-card workshop-row">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <picture>
+                    <source srcset="./projects/resusmart-1.webp" type="image/webp"><img src="./projects/resusmart-1.png"
+                      alt="ResuSmart 1" class="slide-item active" decoding="async" />
+                  </picture>
+                  <picture>
+                    <source srcset="./projects/resusmart-2.webp" type="image/webp"><img
+                      src="./projects/resusmart-2.png" alt="ResuSmart 2" class="slide-item"
+                      decoding="async" />
+                  </picture>
+                  <video class="slide-item" muted loop playsinline preload="none">
+                    <source src="./projects/resusmart-demo.webm" type="video/webm">
+                    <source src="./projects/resusmart-demo.mp4" type="video/mp4">
+                  </video>
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">ResuSmart</h3>
+                  <div class="project-tags"><span>AI Prototyping</span><span>NLP</span><span>Frontend</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">ResuSmart</h3>
+                  <a href="https://github.com/Aniketsingh-45/resusmart-ats-resume-builder" target="_blank" rel="noopener noreferrer"
+                    class="project-link-btn">GitHub &nearr;</a>
+                </div>
+                <p class="project-blurb">ATS-friendly resume builder engineered for real recruiter scoring.</p>
+                <p class="project-desc">AI-powered web application designed to help candidates build Applicant Tracking System (ATS)-friendly resumes, analyze job descriptions with NLP, and maximize interview shortlisting.</p>
+                <p class="project-learnings">AI-Assisted Prototyping &middot; NLP &middot; Frontend Tech</p>
+              </div>
+            </article>
+
+            <!-- 02: AAPDA-MITRA -->
+            <article class="project-card workshop-row">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <picture>
+                    <source srcset="./projects/aapda.webp" type="image/webp"><img src="./projects/aapda.jpg"
+                      alt="AAPDA-MITRA" class="slide-item active" loading="lazy" />
+                  </picture>
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">AAPDA-MITRA</h3>
+                  <div class="project-tags"><span>Python</span><span>TensorFlow</span><span>LSTM</span><span>Streamlit</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">AAPDA-MITRA</h3>
+                  <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
+                    class="project-link-btn">GitHub &nearr;</a>
+                </div>
+                <p class="project-blurb">Bihar floods predicted before they happen &mdash; 87% accuracy.</p>
+                <p class="project-desc">AI flood prediction dashboard built at CDAC Patna for 5 high-risk districts in Bihar using an LSTM + Random Forest ensemble with real-time alerts.</p>
+                <p class="project-learnings">Domain Knowledge &middot; TensorFlow &middot; Disaster Tech</p>
+              </div>
+            </article>
+
+            <!-- 03: FreshGuard — AI Fact Verification -->
+            <article class="project-card workshop-row">
+              <div class="project-img-wrapper">
+                <div class="project-visual-cover cover-freshguard">
+                  <div class="cover-glow"></div>
+                  <span class="cover-badge">LLM VERIFICATION</span>
+                  <h4>FRESHGUARD</h4>
+                  <p>Live Search &middot; Freshness Score</p>
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">FreshGuard AI</h3>
+                  <div class="project-tags"><span>LLM Safety</span><span>Web Search</span><span>Reasoning</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">FreshGuard AI</h3>
+                  <a href="https://github.com/Aniketsingh-45/FreshGuard" target="_blank" rel="noopener noreferrer"
+                    class="project-link-btn">GitHub &nearr;</a>
+                </div>
+                <p class="project-blurb">Catching stale or hallucinated LLM claims in real time.</p>
+                <p class="project-desc">AI verification system detecting outdated or inaccurate information in LLM responses via real-time web search, evidence-based reasoning, and automated freshness scoring.</p>
+                <p class="project-learnings">Evidence Reasoning &middot; Real-Time Retrieval &middot; AI Trust</p>
+              </div>
+            </article>
+
+            <!-- 04: End-to-End Life Expectancy Pipeline -->
+            <article class="project-card workshop-row">
+              <div class="project-img-wrapper">
+                <div class="project-visual-cover cover-ml-pipeline">
+                  <div class="cover-glow"></div>
+                  <span class="cover-badge">ML PIPELINE</span>
+                  <h4>XGBOOST + SHAP</h4>
+                  <p>FastAPI &rarr; Docker &rarr; Streamlit</p>
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">Life Expectancy AI</h3>
+                  <div class="project-tags"><span>Python</span><span>XGBoost</span><span>SHAP</span><span>FastAPI</span><span>Docker</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">Life Expectancy Pipeline</h3>
+                  <a href="https://github.com/Aniketsingh-45/Life-expectancy-" target="_blank" rel="noopener noreferrer"
+                    class="project-link-btn">GitHub &nearr;</a>
+                </div>
+                <p class="project-blurb">Explainable containerized ML deployed on FastAPI + Streamlit.</p>
+                <p class="project-desc">End-to-end containerized machine learning pipeline pairing XGBoost regression with SHAP feature explainability, served over FastAPI and an interactive Streamlit dashboard.</p>
+                <p class="project-learnings">Python &middot; XGBoost &middot; SHAP &middot; FastAPI &middot; Docker</p>
+              </div>
+            </article>
+
+            <!-- 05: Class Map — AI-Powered FLN -->
+            <article class="project-card workshop-row">
+              <div class="project-img-wrapper">
+                <div class="project-visual-cover cover-class-map">
+                  <div class="cover-glow"></div>
+                  <span class="cover-badge">EDTECH AI</span>
+                  <h4>CLASS MAP</h4>
+                  <p>Speech + Slate OCR &rarr; Learning Plans</p>
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">Class Map FLN</h3>
+                  <div class="project-tags"><span>Speech AI</span><span>Slate Analysis</span><span>EdTech</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">Class Map &mdash; FLN AI</h3>
+                  <a href="https://github.com/Aniketsingh-45/class-map" target="_blank" rel="noopener noreferrer"
+                    class="project-link-btn">GitHub &nearr;</a>
+                </div>
+                <p class="project-blurb">Multimodal Hindi reading &amp; math diagnostics for teachers.</p>
+                <p class="project-desc">AI-powered educational platform assessing children&apos;s Hindi reading and mathematics using speech recognition and handwritten slate analysis to identify learning gaps and generate personalized plans.</p>
+                <p class="project-learnings">Speech Recognition &middot; Slate Vision &middot; Adaptive Learning</p>
+              </div>
+            </article>
+
+            <!-- 06: WhatsApp Chat Analyzer -->
+            <article class="project-card workshop-row">
+              <div class="project-img-wrapper">
+                <div class="project-visual-cover cover-chat-viz">
+                  <div class="cover-glow"></div>
+                  <span class="cover-badge">DATA ANALYTICS</span>
+                  <h4>CHAT INSIGHTS</h4>
+                  <p>Pandas &middot; NumPy &middot; Visuals</p>
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">WhatsApp Analyzer</h3>
+                  <div class="project-tags"><span>Python</span><span>Pandas</span><span>NumPy</span><span>Streamlit</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">WhatsApp Chat Analyzer</h3>
+                  <a href="https://github.com/Aniketsingh-45/whatsapp_chat_analysis" target="_blank" rel="noopener noreferrer"
+                    class="project-link-btn">GitHub &nearr;</a>
+                </div>
+                <p class="project-blurb">Deep conversation metrics, activity heatmaps &amp; emoji telemetry.</p>
+                <p class="project-desc">Python analytics engine extracting conversation patterns, active user timelines, word-cloud frequencies, and emoji breakdowns through interactive Streamlit visualizations.</p>
+                <p class="project-learnings">Python &middot; Pandas &middot; NumPy &middot; Data Visualization</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- WORKSHOP 2: LIVE WEBSITES ECOSYSTEM (Populated from showcase/ + Sur Vibe) -->
+        <div class="workshop-panel" id="workshop-panel-websites" data-panel="websites" hidden>
+          <div class="workshop-panel-head">
+            <span class="sticker-badge sticker-md" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8.5" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
+                <ellipse cx="12" cy="12" rx="3.8" ry="8.5" stroke="#ff9db4" stroke-width="1.4" />
+                <path d="M4.2 9.5h15.6M4.2 14.5h15.6" stroke="rgba(255,157,180,0.7)" stroke-width="1.3" />
+              </svg>
+            </span>
+            <div>
+              <div class="workshop-kicker">WORKSHOP 02 // LIVE DEPLOYED WEBSITES</div>
+              <h3 class="workshop-heading">Interactive Web Portals &amp; Production Sites</h3>
+            </div>
+          </div>
+          <div class="websites-vault-grid" id="websites-vault-grid"></div>
+        </div>
+
+        <!-- WORKSHOP 3: VERIFIED CERTIFICATES (Original WebGL RippleSlider Wave Effect) -->
+        <div class="workshop-panel" id="workshop-panel-certificates" data-panel="certificates" hidden>
+          <div class="workshop-panel-head">
+            <span class="sticker-badge sticker-md" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="9.5" r="5.5" fill="rgba(255,45,85,0.24)" stroke="#ff2d55" stroke-width="1.6" />
+                <path d="M9.8 9.6l1.5 1.5 3-3" stroke="#ff9db4" stroke-width="1.6" />
+                <path d="M8.8 14.2L7.5 20.5 12 18.2l4.5 2.3-1.3-6.3" stroke="#ff2d55" stroke-width="1.5" />
+              </svg>
+            </span>
+            <div>
+              <div class="workshop-kicker">WORKSHOP 03 // VERIFIED CREDENTIALS (19)</div>
+              <h3 class="workshop-heading">19 Certs &amp; Growing &mdash; Interactive 3D Ripple Showcase</h3>
+            </div>
+          </div>
+
+          <div class="cert-3d-wrapper">
+            <div id="ripple-slider-container" class="ripple-slider-container"></div>
+            <div class="cert-3d-info">
+              <div class="cert-3d-counter"><span id="c3d-cur">1</span> / <span id="c3d-tot">19</span></div>
+              <div class="cert-3d-text-area" id="c3d-text-area">
+                <div class="cert-3d-tag-row">
+                  <span class="sticker-badge sticker-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="9.5" r="5.5" fill="rgba(255,45,85,0.24)" stroke="#ff2d55" stroke-width="1.6" />
+                      <path d="M9.8 9.6l1.5 1.5 3-3" stroke="#ff9db4" stroke-width="1.6" />
+                      <path d="M8.8 14.2L7.5 20.5 12 18.2l4.5 2.3-1.3-6.3" stroke="#ff2d55" stroke-width="1.5" />
+                    </svg>
+                  </span>
+                  <span id="c3d-tag" class="cert-3d-tag">Professional</span>
+                </div>
+                <h3 id="c3d-title" class="cert-3d-title">Reliance Foundation Scholarship</h3>
+                <p id="c3d-desc" class="cert-3d-desc">Reliance Foundation &middot; 2026</p>
+              </div>
+              <div class="cert-3d-nav">
+                <button type="button" id="c3d-prev" class="c3d-btn cursor-target" aria-label="Previous card">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button type="button" id="c3d-next" class="c3d-btn cursor-target" aria-label="Next card">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cert-dot-strip" id="cert-dot-strip" aria-label="Quick certificate selector"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Morphing Project Dialog -->
   <div id="project-modal-backdrop"></div>
-  <div id="project-modal">
+  <div id="project-modal" data-lenis-prevent>
     <div class="modal-img-wrapper" id="modal-media-container">
       <div id="modal-slider"></div>
       <button id="modal-prev" class="modal-nav-btn cursor-target">&larr;</button>
       <button id="modal-next" class="modal-nav-btn cursor-target">&rarr;</button>
     </div>
-    <div class="modal-info">
+    <div class="modal-info" data-lenis-prevent>
       <div class="modal-header">
         <h3 id="modal-title"></h3>
         <a href="#" id="modal-link" target="_blank" class="project-link-btn cursor-target">GitHub &nearr;</a>
@@ -1655,7 +1959,7 @@
       <input type="text" id="cmd-input" placeholder="Search sections, actions, resume, GitHub..." autocomplete="off" />
       <button type="button" id="cmd-close-btn" class="cmd-esc">ESC</button>
     </div>
-    <div id="cmd-list" class="cmd-list"></div>
+    <div id="cmd-list" class="cmd-list" data-lenis-prevent></div>
   </div>
   <div id="dev-toast" role="status" aria-live="polite"></div>
 
