@@ -107,7 +107,7 @@ export default class RippleSlider {
     this.observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         this.isVisible = entry.isIntersecting;
-        if (this.isVisible && this.mesh && !this._rafId) {
+        if (this.isVisible && this.mesh) {
           this.render();
         }
       });
@@ -173,11 +173,15 @@ export default class RippleSlider {
       value: 1,
       duration: 1.0,
       ease: 'power2.inOut',
+      onUpdate: () => {
+        this.render();
+      },
       onComplete: () => {
         this.currentIndex = nextIndex;
         this.material.uniforms.texture1.value = this.textures[this.currentIndex];
         this.material.uniforms.progress.value = 0;
         this.isAnimating = false;
+        this.render();
       }
     });
 
@@ -217,11 +221,10 @@ export default class RippleSlider {
   }
 
   render() {
+    this._rafId = null;
     if (!this.isVisible || !this.mesh) {
-      this._rafId = null;
       return;
     }
-    this._rafId = requestAnimationFrame(this._boundRender);
     if (this.renderer && this.scene && this.camera) {
       this.renderer.render(this.scene, this.camera);
     }
