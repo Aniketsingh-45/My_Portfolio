@@ -104,15 +104,17 @@ export default class TargetCursor {
 
     const { x: offsetX, y: offsetY } = getContainingBlockOffset(this.containingBlock);
 
-    // Instant zero-lag tracking to exact mouse pointer
-    gsap.set(this.wrapper, {
-      x: x - offsetX,
-      y: y - offsetY
-    });
+    // Instant zero-lag tracking via GSAP quickSetter (no object allocation, preserves scale/rotation)
+    if (this.quickX && this.quickY) {
+      this.quickX(x - offsetX);
+      this.quickY(y - offsetY);
+    } else {
+      gsap.set(this.wrapper, { x: x - offsetX, y: y - offsetY });
+    }
 
-    // Active target boundary check: release immediately if mouse moves outside
-    if (this.activeTarget) {
-      const rect = this.activeTarget.getBoundingClientRect();
+    // Active target boundary check using cached rect (refreshed on scroll/enter)
+    if (this.activeTarget && this.activeTargetRect) {
+      const rect = this.activeTargetRect;
       const margin = 8;
       if (
         x < rect.left - margin ||
@@ -123,8 +125,6 @@ export default class TargetCursor {
         if (this.currentLeaveHandler) {
           this.currentLeaveHandler();
         }
-      } else {
-        this.updateCornerPositions(rect, offsetX, offsetY);
       }
     }
   }
@@ -159,6 +159,9 @@ export default class TargetCursor {
       x: this.mouseX - initialOffset.x,
       y: this.mouseY - initialOffset.y
     });
+    this.quickX = gsap.quickSetter(this.wrapper, 'x', 'px');
+    this.quickY = gsap.quickSetter(this.wrapper, 'y', 'px');
+    this.activeTargetRect = null;
 
     this.startSpin();
 
@@ -192,6 +195,7 @@ export default class TargetCursor {
       if (!this.activeTarget || !this.wrapper) return;
       const { x: offsetX, y: offsetY } = getOffset();
       const rect = this.activeTarget.getBoundingClientRect();
+      this.activeTargetRect = rect;
       const isStillOver =
         this.mouseX >= rect.left && this.mouseX <= rect.right &&
         this.mouseY >= rect.top && this.mouseY <= rect.bottom;
@@ -245,6 +249,7 @@ export default class TargetCursor {
       }
 
       const rect = target.getBoundingClientRect();
+      this.activeTargetRect = rect;
       const { x: offsetX, y: offsetY } = getOffset();
       this.updateCornerPositions(rect, offsetX, offsetY);
 
@@ -289,6 +294,7 @@ export default class TargetCursor {
         this.startSpin();
         this.cleanupTarget(target);
         this.activeTarget = null;
+        this.activeTargetRect = null;
       };
 
       this.currentLeaveHandler = leaveHandler;
