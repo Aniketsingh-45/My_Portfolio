@@ -10,6 +10,8 @@
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Matter from 'matter-js';
+import RippleSlider from './RippleSlider.js';
+import { CERT_DATA, WEBSITE_SHOWCASE_DATA } from './vaultData.js';
 
 // Helper: observe visibility to run callbacks only while section is on screen
 function observeVisibility(el, onEnter, onLeave) {
@@ -83,11 +85,16 @@ export function initDevBackdrop() {
   let mouseY = -9999;
   const ripples = [];
 
+  const BACKDROP_SCALE = 0.6;
+  let shellTopDoc = shellEl.getBoundingClientRect().top + window.scrollY;
+
   const setup = () => {
     w = window.innerWidth;
     h = window.innerHeight;
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = Math.max(1, Math.round(w * BACKDROP_SCALE));
+    canvas.height = Math.max(1, Math.round(h * BACKDROP_SCALE));
+    ctx.setTransform(BACKDROP_SCALE, 0, 0, BACKDROP_SCALE, 0, 0);
+    shellTopDoc = shellEl.getBoundingClientRect().top + window.scrollY;
 
     // Cache radial base wash once per resize instead of allocating per frame
     cachedBgGrad = ctx.createRadialGradient(
@@ -102,7 +109,7 @@ export function initDevBackdrop() {
     cachedBgGrad.addColorStop(0.42, '#0b0108');
     cachedBgGrad.addColorStop(1, '#030006');
 
-    const count = w <= 768 ? 36 : 64;
+    const count = w <= 768 ? 28 : 48;
     stars = [];
     for (let i = 0; i < count; i++) {
       const depth = Math.random() * 0.8 + 0.35;
@@ -150,19 +157,26 @@ export function initDevBackdrop() {
   }, { passive: true });
 
   const syncBackdropReveal = () => {
-    const top = shellEl.getBoundingClientRect().top;
+    const top = shellTopDoc - window.scrollY;
     const vh = window.innerHeight || 900;
     // Fade in smoothly as .post-hero-shell rises over Hero, staying 1.0 everywhere below Hero
     const reveal = Math.min(Math.max((vh - top) / (vh * 0.55), 0), 1);
     canvas.style.opacity = reveal.toFixed(3);
-    canvas.style.visibility = reveal > 0.01 ? 'visible' : 'hidden';
+    const vis = reveal > 0.01;
+    canvas.style.visibility = vis ? 'visible' : 'hidden';
+    return vis;
   };
   syncBackdropReveal();
 
   const render = (now) => {
-    syncBackdropReveal();
+    const isRevealed = syncBackdropReveal();
     if (!isVisible) {
       rafId = null;
+      return;
+    }
+    if (!isRevealed) {
+      lastNow = now;
+      rafId = requestAnimationFrame(render);
       return;
     }
     const dt = Math.min((now - lastNow) / 1000, 0.05) || 0.016;
@@ -529,215 +543,531 @@ export function initJourneyTimeline() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// SCENE 3: "PROJECTS" — 3D Curved Amphitheater Gallery
+// SCENE 3: "THE VAULT" — 3D Doors + Hanging Pull-Cord + Fullscreen Portal Popup
 // ═══════════════════════════════════════════════════════════════
-export function initProjectsAmphitheater() {
+export function initProjectsVault(lenisInstance) {
   const section = document.getElementById('projects');
-  const stage = document.getElementById('projects-arc-stage');
-  const ring = document.getElementById('projects-arc-ring');
-  const indexItems = Array.from(document.querySelectorAll('.arc-index-item'));
-  const prevBtn = document.getElementById('arc-prev');
-  const nextBtn = document.getElementById('arc-next');
-  const modeToggleBtn = document.getElementById('arc-mode-toggle');
-  if (!section || !stage || !ring) return;
+  const doorsStage = document.getElementById('vault-doors-stage');
+  const pullRope = document.getElementById('vault-pull-rope');
+  const portalOverlay = document.getElementById('vault-portal-overlay');
+  const portalVoid = document.getElementById('vault-portal-void');
+  const popupDialog = document.getElementById('vault-popup-dialog');
+  const popupScroll = document.getElementById('vault-popup-scroll');
+  const backBtn = document.getElementById('vault-back-btn');
+  const closeXBtn = document.getElementById('vault-close-x');
+  const websitesGrid = document.getElementById('websites-vault-grid');
+  const certDotStrip = document.getElementById('cert-dot-strip');
+  if (!section || !doorsStage || !portalOverlay || !portalVoid || !popupDialog) return;
 
-  const cards = Array.from(ring.querySelectorAll('.project-card'));
-  if (!cards.length) return;
+  const doorCards = Array.from(doorsStage.querySelectorAll('.vault-door-card'));
+  const roomTabs = Array.from(portalOverlay.querySelectorAll('.vault-room-tab'));
+  const roomPanels = Array.from(portalOverlay.querySelectorAll('.workshop-panel'));
 
-  let activeIdx = 0;
-  let currentOffsetDeg = 0;
-  let targetOffsetDeg = 0;
-  let isArcMode = window.innerWidth > 960;
-  let isVisible = false;
-  let rafId = null;
+  // Helper to open existing #project-modal lightbox cleanly for websites
+  const openLightboxModal = ({ title, linkUrl, linkLabel, tags = [], blurb = '', desc = '', mediaHtml = '' }) => {
+    const backdrop = document.getElementById('project-modal-backdrop');
+    const modal = document.getElementById('project-modal');
+    if (!backdrop || !modal) return;
 
-  const SPREAD_DEG = 29;
+    const modalTitle = document.getElementById('modal-title');
+    const modalLink = document.getElementById('modal-link');
+    const modalTags = document.getElementById('modal-tags');
+    const modalBlurb = document.getElementById('modal-blurb');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalSlider = document.getElementById('modal-slider');
+    const prevBtn = document.getElementById('modal-prev');
+    const nextBtn = document.getElementById('modal-next');
 
-  const setActiveIndex = (idx) => {
-    activeIdx = ((idx % cards.length) + cards.length) % cards.length;
-    targetOffsetDeg = -activeIdx * SPREAD_DEG;
+    if (modalTitle) modalTitle.textContent = title;
+    if (modalLink) {
+      if (linkUrl) {
+        modalLink.href = linkUrl;
+        modalLink.textContent = linkLabel || 'Open \u2197';
+        modalLink.style.display = 'inline-flex';
+      } else {
+        modalLink.style.display = 'none';
+      }
+    }
+    if (modalTags) modalTags.innerHTML = tags.map((t) => `<span>${t}</span>`).join('');
+    if (modalBlurb) modalBlurb.textContent = blurb;
+    if (modalDesc) modalDesc.textContent = desc;
+    if (modalSlider) modalSlider.innerHTML = mediaHtml;
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
 
-    indexItems.forEach((btn, i) => {
-      btn.classList.toggle('active', i === activeIdx);
-    });
-    cards.forEach((card, i) => {
-      card.classList.toggle('arc-focused', i === activeIdx);
-    });
+    backdrop.classList.add('active');
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
   };
 
-  let hoverPitchX = 0;
-  let hoverYawY = 0;
-  stage.addEventListener('pointermove', (e) => {
-    if (!isArcMode || dragging) return;
-    const rect = stage.getBoundingClientRect();
-    hoverYawY = ((e.clientX - rect.left) / rect.width - 0.5) * 4.5;
-    hoverPitchX = -((e.clientY - rect.top) / rect.height - 0.5) * 3.0;
-    ring.style.transform = `rotateX(${hoverPitchX.toFixed(2)}deg) rotateY(${hoverYawY.toFixed(2)}deg)`;
-  }, { passive: true });
-  stage.addEventListener('pointerleave', () => {
-    hoverPitchX = 0;
-    hoverYawY = 0;
-    ring.style.transform = '';
-  }, { passive: true });
+  // Populate Door 2: Showcase Websites (11 Live Portals with Screenshots & Extracted Brand Logos)
+  if (websitesGrid && !websitesGrid.childElementCount) {
+    websitesGrid.innerHTML = WEBSITE_SHOWCASE_DATA.map((site) => {
+      const mediaPreview = site.screenshot
+        ? `
+          <div class="website-shot-frame">
+            <img src="${site.screenshot}" alt="${site.title} website preview" class="website-shot-img" loading="lazy" decoding="async" />
+            <div class="website-shot-vignette" aria-hidden="true"></div>
+            <span class="website-shot-hint">Inspect Preview &nearr;</span>
+          </div>
+        `
+        : `
+          <div class="website-shot-frame website-equalizer-stage">
+            <div class="eq-glow-backdrop" aria-hidden="true"></div>
+            <img src="${site.logo}" alt="${site.title} logo" class="eq-center-logo" loading="lazy" decoding="async" />
+            <div class="eq-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span class="website-shot-badge-note">STREAMING PLATFORM &middot; ${site.domain}</span>
+          </div>
+        `;
 
-  const renderArc = () => {
-    if (!isArcMode) {
-      ring.style.transform = '';
-      cards.forEach((card) => {
-        card.style.transform = '';
-        card.style.opacity = '';
-        card.style.filter = '';
-        card.style.zIndex = '';
-        card.style.pointerEvents = '';
+      const brandBadgeHtml = site.logo
+        ? `<img src="${site.logo}" alt="${site.title} logo" class="website-brand-logo" loading="lazy" decoding="async" />`
+        : site.iconSvg;
+
+      return `
+      <article class="website-vault-card" data-site-id="${site.id}">
+        <div class="website-browser-bar">
+          <span class="browser-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="browser-domain-wrap">
+            ${site.logo ? `<img src="${site.logo}" alt="" class="browser-mini-logo" loading="lazy" decoding="async" />` : ''}
+            <span class="browser-domain">${site.domain}</span>
+          </span>
+          <span class="website-live-pill"><span class="avail-dot"></span>Live</span>
+        </div>
+        ${mediaPreview}
+        <div class="website-card-body">
+          <div class="website-title-row">
+            <span class="website-brand-badge">${brandBadgeHtml}</span>
+            <div>
+              <div class="website-kicker">${site.badge}</div>
+              <h4 class="website-title">${site.title}</h4>
+            </div>
+          </div>
+          <p class="website-desc">${site.description}</p>
+          <div class="website-card-foot">
+            <div class="website-tags">${site.tags.map((t) => `<span>${t}</span>`).join('')}</div>
+            <a href="${site.url}" target="_blank" rel="noopener noreferrer" class="project-link-btn">Visit Live &nearr;</a>
+          </div>
+        </div>
+      </article>
+      `;
+    }).join('');
+
+    websitesGrid.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      const card = e.target.closest('.website-vault-card');
+      if (!card) return;
+      const site = WEBSITE_SHOWCASE_DATA.find((s) => s.id === card.dataset.siteId);
+      if (!site) return;
+      const modalMediaHtml = site.screenshot
+        ? `<img src="${site.screenshot}" alt="${site.title} live website screenshot" class="slide-item active" />`
+        : `
+          <div class="project-visual-cover active" style="background: radial-gradient(circle at 22% 24%, rgba(255,45,85,0.28), rgba(14,3,16,0.96) 72%);">
+            <div class="cover-glow"></div>
+            <img src="${site.logo}" alt="${site.title} logo" style="width: 56px; height: 56px; border-radius: 12px; margin-bottom: 14px; object-fit: contain;" />
+            <span class="cover-badge">${site.badge}</span>
+            <h4>${site.title.toUpperCase()}</h4>
+            <p>${site.domain}</p>
+          </div>
+        `;
+      openLightboxModal({
+        title: site.title,
+        linkUrl: site.url,
+        linkLabel: 'Visit Live \u2197',
+        tags: site.tags,
+        blurb: site.blurb,
+        desc: site.description,
+        mediaHtml: modalMediaHtml
       });
-      return;
-    }
-
-    currentOffsetDeg += (targetOffsetDeg - currentOffsetDeg) * 0.14;
-    const radius = Math.min(860, Math.max(520, stage.offsetWidth * 0.68));
-
-    for (let i = 0; i < cards.length; i++) {
-      const card = cards[i];
-      // Shortest circular angular distance for seamless wrap
-      let deg = i * SPREAD_DEG + currentOffsetDeg;
-      const totalSpan = cards.length * SPREAD_DEG;
-      while (deg > totalSpan / 2) deg -= totalSpan;
-      while (deg < -totalSpan / 2) deg += totalSpan;
-
-      const absDeg = Math.abs(deg);
-      const rad = (deg * Math.PI) / 180;
-      const x = Math.sin(rad) * radius;
-      const z = Math.cos(rad) * radius - radius; // 0 at center front, negative deeper behind
-      const rotY = -deg * 0.78;
-      const yOffset = (i % 2 === 0 ? -8 : 12);
-      const scale = Math.max(0.66, 1 - (absDeg / 120) * 0.36);
-      const visible = absDeg < 92;
-      const opacity = visible ? (absDeg < 16 ? 1 : Math.max(0.18, 0.78 - (absDeg / 95) * 0.65)) : 0;
-
-      card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${yOffset}px), ${z.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-      card.style.opacity = opacity.toFixed(3);
-      card.style.zIndex = String(Math.round(100 - absDeg));
-      card.style.pointerEvents = visible ? 'auto' : 'none';
-    }
-  };
-
-  const loop = () => {
-    if (!isVisible || !isArcMode) {
-      rafId = null;
-      return;
-    }
-    renderArc();
-    if (Math.abs(targetOffsetDeg - currentOffsetDeg) > 0.05) {
-      rafId = requestAnimationFrame(loop);
-    } else {
-      currentOffsetDeg = targetOffsetDeg;
-      renderArc();
-      rafId = null;
-    }
-  };
-
-  const kickLoop = () => {
-    if (isArcMode && isVisible && !rafId) {
-      rafId = requestAnimationFrame(loop);
-    }
-  };
-
-  indexItems.forEach((btn, idx) => {
-    btn.addEventListener('click', () => {
-      setActiveIndex(idx);
-      kickLoop();
-    });
-  });
-
-  prevBtn?.addEventListener('click', () => {
-    setActiveIndex(activeIdx - 1);
-    kickLoop();
-  });
-
-  nextBtn?.addEventListener('click', () => {
-    setActiveIndex(activeIdx + 1);
-    kickLoop();
-  });
-
-  if (modeToggleBtn) {
-    modeToggleBtn.addEventListener('click', () => {
-      isArcMode = !isArcMode;
-      section.classList.toggle('projects-grid-mode', !isArcMode);
-      modeToggleBtn.textContent = isArcMode ? 'Grid View' : '3D Arc View';
-      renderArc();
-      kickLoop();
     });
   }
 
-  // Drag-to-rotate inside the 3D arc
-  let dragging = false;
-  let dragStartX = 0;
-  let dragStartTarget = 0;
-  let dragDistance = 0;
+  // Door 3: Exact Original WebGL RippleSlider Effect (lazy-init inside open popup so WebGL gets exact dims)
+  let certSlider = null;
+  let activeCertIdx = 0;
 
-  stage.addEventListener('pointerdown', (e) => {
-    if (!isArcMode || e.target.closest('button, a')) return;
-    dragging = true;
-    dragStartX = e.clientX;
-    dragStartTarget = targetOffsetDeg;
-    dragDistance = 0;
-  });
+  const updateCertMeta = (idx) => {
+    const cCur = document.getElementById('c3d-cur');
+    const cTot = document.getElementById('c3d-tot');
+    const cTag = document.getElementById('c3d-tag');
+    const cTitle = document.getElementById('c3d-title');
+    const cDesc = document.getElementById('c3d-desc');
+    const btnPrev = document.getElementById('c3d-prev');
+    const btnNext = document.getElementById('c3d-next');
 
-  window.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - dragStartX;
-    dragDistance = Math.abs(dx);
-    targetOffsetDeg = dragStartTarget + dx * 0.25;
-    kickLoop();
-  }, { passive: true });
+    if (cTot) cTot.textContent = CERT_DATA.length;
+    if (cCur) cCur.textContent = idx + 1;
+    if (cTag) cTag.textContent = CERT_DATA[idx].tag;
+    if (cTitle) cTitle.textContent = CERT_DATA[idx].title;
+    if (cDesc) cDesc.textContent = `${CERT_DATA[idx].issuer} \u00B7 ${CERT_DATA[idx].date}`;
+    gsap.fromTo('#c3d-text-area', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35 });
 
-  window.addEventListener('pointerup', () => {
-    if (!dragging) return;
-    dragging = false;
-    if (dragDistance > 12) {
-      const snappedIdx = Math.round(-targetOffsetDeg / SPREAD_DEG);
-      setActiveIndex(snappedIdx);
-      kickLoop();
+    if (btnPrev) btnPrev.disabled = idx === 0;
+    if (btnNext) btnNext.disabled = idx === CERT_DATA.length - 1;
+
+    if (certDotStrip) {
+      certDotStrip.querySelectorAll('.cert-dot-chip').forEach((chip, i) => {
+        chip.classList.toggle('active', i === idx);
+      });
     }
-  });
+  };
 
-  // Prevent modal click from triggering after a horizontal drag
-  cards.forEach((card) => {
-    card.addEventListener('click', (e) => {
-      if (dragDistance > 12) {
-        e.stopImmediatePropagation();
+  const initCertQuickStrip = () => {
+    if (!certDotStrip || certDotStrip.childElementCount) return;
+    certDotStrip.innerHTML = CERT_DATA.map((c, idx) => `
+      <button type="button" class="cert-dot-chip cursor-target ${idx === 0 ? 'active' : ''}" data-cert-idx="${idx}" title="${c.title}">
+        ${String(idx + 1).padStart(2, '0')} &middot; ${c.issuer.split(' ')[0]}
+      </button>
+    `).join('');
+
+    certDotStrip.addEventListener('click', (e) => {
+      const chip = e.target.closest('.cert-dot-chip');
+      if (!chip || !certSlider || certSlider.isAnimating) return;
+      const nextIdx = parseInt(chip.dataset.certIdx || '0', 10);
+      if (nextIdx === activeCertIdx) return;
+      activeCertIdx = nextIdx;
+      certSlider.transitionTo(activeCertIdx);
+      updateCertMeta(activeCertIdx);
+    });
+  };
+
+  const ensureCertRippleSlider = () => {
+    initCertQuickStrip();
+    const container = document.getElementById('ripple-slider-container');
+    if (!container) return;
+
+    if (!certSlider) {
+      const imageUrls = CERT_DATA.map((c) => c.img);
+      certSlider = new RippleSlider('ripple-slider-container', imageUrls, () => {
+        if (certSlider.isAnimating) return;
+        activeCertIdx = (activeCertIdx + 1) % CERT_DATA.length;
+        certSlider.transitionTo(activeCertIdx);
+        updateCertMeta(activeCertIdx);
+      });
+      updateCertMeta(activeCertIdx);
+
+      document.getElementById('c3d-next')?.addEventListener('click', () => {
+        if (!certSlider || certSlider.isAnimating) return;
+        if (activeCertIdx < CERT_DATA.length - 1) {
+          activeCertIdx++;
+          certSlider.transitionTo(activeCertIdx);
+          updateCertMeta(activeCertIdx);
+        }
+      });
+
+      document.getElementById('c3d-prev')?.addEventListener('click', () => {
+        if (!certSlider || certSlider.isAnimating) return;
+        if (activeCertIdx > 0) {
+          activeCertIdx--;
+          certSlider.transitionTo(activeCertIdx);
+          updateCertMeta(activeCertIdx);
+        }
+      });
+    } else {
+      requestAnimationFrame(() => certSlider.onResize());
+    }
+  };
+
+  // ─── Scroll-Choreographed 3D Vault Entrance & Parallax (video/project.mp4 feel) ───
+  if (doorCards.length) {
+    doorCards.forEach((card, i) => {
+      const startAngle = i === 0 ? 12 : i === 2 ? -12 : 0;
+      const startX = i === 0 ? -24 : i === 2 ? 24 : 0;
+      gsap.fromTo(card,
+        { opacity: 0, y: 46, x: startX, rotateY: startAngle, scale: 0.92 },
+        {
+          opacity: 1,
+          y: 0,
+          x: 0,
+          rotateY: 0,
+          scale: 1,
+          duration: 0.72,
+          delay: i * 0.1,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: doorsStage,
+            start: 'top 86%',
+            once: true
+          }
+        }
+      );
+    });
+  }
+
+  if (pullRope) {
+    gsap.fromTo(pullRope,
+      { y: -42, opacity: 0 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.85,
+        ease: 'elastic.out(1, 0.5)',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: doorsStage,
+          start: 'top 84%',
+          once: true
+        }
       }
-    }, true);
+    );
+  }
+
+  // Continuous scroll-scrubbed depth + subtle ajar tease across all 3 Vault Doors
+  gsap.to(doorsStage, {
+    y: -14,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: section,
+      start: 'top bottom',
+      end: 'bottom top',
+      scrub: 0.8
+    }
   });
 
-  window.addEventListener('resize', () => {
-    const shouldBeArc = window.innerWidth > 960 && !section.classList.contains('projects-grid-mode');
-    if (shouldBeArc !== isArcMode) {
-      isArcMode = shouldBeArc;
-      renderArc();
-    } else if (isArcMode) {
-      renderArc();
+  // Popup scroll progress bar & card glide-wave inside #vault-popup-scroll
+  const scrollProgBar = document.getElementById('vault-scroll-progress');
+  const syncPopupScrollProgress = () => {
+    if (!popupScroll || !scrollProgBar) return;
+    const maxScroll = Math.max(1, popupScroll.scrollHeight - popupScroll.clientHeight);
+    const ratio = popupScroll.scrollHeight <= popupScroll.clientHeight + 2
+      ? 0
+      : Math.min(Math.max(popupScroll.scrollTop / maxScroll, 0), 1);
+    scrollProgBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  };
+  popupScroll?.addEventListener('scroll', syncPopupScrollProgress, { passive: true });
+
+  // Inside-popup scroll reveal wave for cards below the fold of popup viewport
+  let popupRowObserver = null;
+  const setupPopupScrollReveals = (doorKey) => {
+    if (popupRowObserver) {
+      popupRowObserver.disconnect();
+      popupRowObserver = null;
     }
-  }, { passive: true });
+    if (!popupScroll) return;
+    const selector = doorKey === 'projects' ? '.workshop-row' : doorKey === 'websites' ? '.website-vault-card' : null;
+    if (!selector) return;
+    const panel = portalOverlay.querySelector(`[data-panel="${doorKey}"]`);
+    if (!panel) return;
+    const items = Array.from(panel.querySelectorAll(selector));
+    popupRowObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            popupRowObserver?.unobserve(entry.target);
+          }
+        });
+      },
+      { root: popupScroll, threshold: 0.12 }
+    );
+    items.forEach((item) => {
+      item.classList.remove('in-view');
+      popupRowObserver.observe(item);
+    });
+  };
 
-  setActiveIndex(0);
-  renderArc();
+  // Switch active panel & run spread-out entrance inside popup
+  let activeDoor = null;
+  let isTransitioning = false;
+  let lastPortalOrigin = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
-  observeVisibility(
-    section,
-    () => {
-      isVisible = true;
-      renderArc();
-      kickLoop();
-    },
-    () => {
-      isVisible = false;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+  const animateRoomSpread = (doorKey) => {
+    const panel = portalOverlay.querySelector(`[data-panel="${doorKey}"]`);
+    if (!panel) return;
+
+    const head = panel.querySelector('.workshop-panel-head');
+    if (head) {
+      gsap.fromTo(head, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' });
+    }
+
+    setupPopupScrollReveals(doorKey);
+
+    if (doorKey === 'projects') {
+      const rows = Array.from(panel.querySelectorAll('.workshop-row'));
+      rows.slice(0, 3).forEach((row, i) => {
+        const dir = i % 2 === 0 ? -40 : 40;
+        gsap.fromTo(row,
+          { opacity: 0, x: dir, scale: 0.92 },
+          {
+            opacity: 1, x: 0, scale: 1, duration: 0.52, delay: i * 0.06, ease: 'power3.out',
+            clearProps: 'transform'
+          }
+        );
+      });
+    } else if (doorKey === 'websites') {
+      const sites = Array.from(panel.querySelectorAll('.website-vault-card'));
+      gsap.fromTo(sites.slice(0, 6),
+        { opacity: 0, y: 30, scale: 0.88 },
+        {
+          opacity: 1, y: 0, scale: 1, duration: 0.48,
+          stagger: { amount: 0.28, from: 'center' },
+          ease: 'power3.out',
+          clearProps: 'transform'
+        }
+      );
+    } else if (doorKey === 'certificates') {
+      const wrap = panel.querySelector('.cert-3d-wrapper');
+      if (wrap) {
+        gsap.fromTo(wrap,
+          { opacity: 0, scale: 0.9 },
+          { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', clearProps: 'transform' }
+        );
       }
+      requestAnimationFrame(() => ensureCertRippleSlider());
     }
-  );
+    requestAnimationFrame(syncPopupScrollProgress);
+  };
+
+  const activatePanel = (doorKey) => {
+    activeDoor = doorKey;
+    roomTabs.forEach((t) => t.classList.toggle('active', t.dataset.door === doorKey));
+    roomPanels.forEach((p) => {
+      p.hidden = p.dataset.panel !== doorKey;
+    });
+    if (popupScroll) popupScroll.scrollTop = 0;
+  };
+
+  const openDoor = (doorKey, shouldScrollToSection = false) => {
+    if (!doorKey || isTransitioning) return;
+
+    // If popup already open, switch workshop room cleanly with spread
+    if (section.dataset.vaultState === 'open') {
+      if (activeDoor !== doorKey) {
+        activatePanel(doorKey);
+        animateRoomSpread(doorKey);
+      }
+      return;
+    }
+
+    const chosenDoor = doorCards.find((d) => d.dataset.door === doorKey);
+    if (!chosenDoor) return;
+
+    isTransitioning = true;
+
+    const launchPortalDive = () => {
+      const archRect = (chosenDoor.querySelector('.vault-arch-outer') || chosenDoor).getBoundingClientRect();
+      const cx = Math.round(archRect.left + archRect.width / 2);
+      const cy = Math.round(archRect.top + archRect.height / 2);
+      lastPortalOrigin = { x: cx, y: cy };
+
+      portalOverlay.style.setProperty('--portal-x', `${cx}px`);
+      portalOverlay.style.setProperty('--portal-y', `${cy}px`);
+
+      const siblings = doorCards.filter((d) => d !== chosenDoor);
+      const chosenLeaf = chosenDoor.querySelector('.vault-door-leaf');
+      const chosenPortal = chosenDoor.querySelector('.vault-portal-core');
+
+      activatePanel(doorKey);
+      section.dataset.vaultState = 'open';
+      portalOverlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      lenisInstance?.stop?.();
+
+      gsap.set(portalVoid, {
+        transformOrigin: `${cx}px ${cy}px`,
+        scale: 0.16,
+        opacity: 0
+      });
+      gsap.set(popupDialog, { opacity: 0, scale: 0.68, y: 24 });
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          animateRoomSpread(doorKey);
+          gsap.set([chosenDoor, ...siblings, chosenLeaf, chosenPortal].filter(Boolean), { clearProps: 'transform,opacity' });
+          isTransitioning = false;
+        }
+      });
+
+      // Video sequence: sibling fade -> door swings open -> camera flies into portal void -> popup expands & spreads
+      tl.to(siblings, { opacity: 0.14, scale: 0.92, duration: 0.24, ease: 'power2.in' }, 0)
+        .to(chosenLeaf, { rotateY: -112, duration: 0.44, ease: 'power3.inOut' }, 0.03)
+        .to(chosenPortal, { scale: 1.08, duration: 0.36, ease: 'power2.out' }, 0.06)
+        .to(portalVoid, { opacity: 1, scale: 1, duration: 0.42, ease: 'power3.inOut' }, 0.22)
+        .to(popupDialog, { opacity: 1, scale: 1, y: 0, duration: 0.44, ease: 'power3.out' }, 0.42);
+    };
+
+    if (shouldScrollToSection) {
+      if (lenisInstance) lenisInstance.scrollTo(section, { offset: -72, immediate: true });
+      else section.scrollIntoView({ behavior: 'instant', block: 'center' });
+      requestAnimationFrame(launchPortalDive);
+    } else {
+      launchPortalDive();
+    }
+  };
+
+  const closeDoor = () => {
+    if (section.dataset.vaultState !== 'open' || isTransitioning) return;
+    isTransitioning = true;
+
+    const closingDoor = doorCards.find((d) => d.dataset.door === activeDoor) || doorCards[0];
+    const closingLeaf = closingDoor?.querySelector('.vault-door-leaf');
+    const siblings = doorCards.filter((d) => d !== closingDoor);
+
+    if (closingLeaf) gsap.set(closingLeaf, { rotateY: -108 });
+    gsap.set(siblings, { opacity: 0.2, scale: 0.92 });
+
+    const outTl = gsap.timeline({
+      onComplete: () => {
+        portalOverlay.hidden = true;
+        section.dataset.vaultState = 'closed';
+        document.body.style.overflow = '';
+        lenisInstance?.start?.();
+        lenisInstance?.resize?.();
+        gsap.set([portalVoid, popupDialog, closingDoor, ...siblings, closingLeaf].filter(Boolean), { clearProps: 'transform,opacity' });
+        activeDoor = null;
+        isTransitioning = false;
+      }
+    });
+
+    outTl.to(popupDialog, { opacity: 0, scale: 0.72, y: 20, duration: 0.26, ease: 'power2.in' }, 0)
+      .to(portalVoid, {
+        transformOrigin: `${lastPortalOrigin.x}px ${lastPortalOrigin.y}px`,
+        scale: 0.16,
+        opacity: 0,
+        duration: 0.32,
+        ease: 'power2.inOut'
+      }, 0.12)
+      .to(closingLeaf, { rotateY: 0, duration: 0.44, ease: 'power3.out' }, 0.22)
+      .to(siblings, { opacity: 1, scale: 1, duration: 0.34, stagger: 0.04, ease: 'power2.out' }, 0.26);
+  };
+
+  // Hanging Pull-Cord interaction: tug spring + enter next door
+  const ropeOrder = ['projects', 'websites', 'certificates'];
+  let ropeIdx = 0;
+  pullRope?.addEventListener('click', () => {
+    if (isTransitioning) return;
+    const targetDoor = ropeOrder[ropeIdx % ropeOrder.length];
+    ropeIdx++;
+    gsap.timeline()
+      .to(pullRope, { y: 34, scaleY: 1.14, duration: 0.14, ease: 'power2.out' })
+      .to(pullRope, { y: 0, scaleY: 1, duration: 0.45, ease: 'elastic.out(1.2, 0.35)' });
+    openDoor(targetDoor, false);
+  });
+
+  doorCards.forEach((btn) => {
+    btn.addEventListener('click', () => openDoor(btn.dataset.door, false));
+  });
+
+  roomTabs.forEach((tab) => {
+    tab.addEventListener('click', () => openDoor(tab.dataset.door, false));
+  });
+
+  backBtn?.addEventListener('click', closeDoor);
+  closeXBtn?.addEventListener('click', closeDoor);
+  portalVoid.addEventListener('click', closeDoor);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && section.dataset.vaultState === 'open') {
+      const modalOpen = document.getElementById('project-modal')?.classList.contains('active');
+      if (!modalOpen) closeDoor();
+    }
+  });
+
+  window.__openVaultDoor = (key, scrollTo = true) => openDoor(key, scrollTo);
+  window.__closeVaultDoor = closeDoor;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -746,7 +1076,6 @@ export function initProjectsAmphitheater() {
 export function initFinaleCurtain() {
   const section = document.getElementById('finale');
   const canvas = document.getElementById('finale-smoke-canvas');
-  const megaText = section?.querySelector('.finale-mega-text');
   const portrait = section?.querySelector('.finale-portrait');
   if (!section || !canvas) return;
 
@@ -788,17 +1117,19 @@ export function initFinaleCurtain() {
   let pointerDrift = 0;
   section.addEventListener('pointermove', (e) => {
     const r = section.getBoundingClientRect();
-    pointerDrift = ((e.clientX - r.left) / r.width - 0.5) * 28;
+    pointerDrift = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 28;
   }, { passive: true });
   section.addEventListener('pointerleave', () => { pointerDrift = 0; }, { passive: true });
 
+  const SMOKE_SCALE = 0.6;
   const initPuffs = () => {
     width = section.offsetWidth || window.innerWidth;
     height = section.offsetHeight || 620;
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.max(1, Math.round(width * SMOKE_SCALE));
+    canvas.height = Math.max(1, Math.round(height * SMOKE_SCALE));
+    ctx.setTransform(SMOKE_SCALE, 0, 0, SMOKE_SCALE, 0, 0);
     puffs = [];
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 16; i++) {
       puffs.push({
         x: Math.random() * width,
         y: height * (0.42 + Math.random() * 0.55),
@@ -813,22 +1144,12 @@ export function initFinaleCurtain() {
   };
   initPuffs();
 
-  if (megaText && portrait) {
-    gsap.to(megaText, {
-      yPercent: -10,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: section,
-        start: 'top bottom',
-        end: 'bottom top',
-        scrub: 1
-      }
-    });
+  if (portrait) {
     gsap.fromTo(
       portrait,
-      { scale: 0.95, y: 24 },
+      { scale: 0.96, y: 18 },
       {
-        scale: 1.05,
+        scale: 1.03,
         y: 0,
         ease: 'none',
         scrollTrigger: {
@@ -896,14 +1217,41 @@ export function initFinaleCurtain() {
 // PRO DEVELOPER FEATURES: Cursor Card Spotlight, Ctrl+K Palette & Copy Toast
 // ═══════════════════════════════════════════════════════════════
 export function initDevFeatures(lenisInstance) {
-  // 1. Delegated Linear/Raycast-style radial spotlight on developer cards
-  const spotSelector = '.fact-card, .focus-card, .current-card, .timeline-content, .tool-card, .github-profile-card, .github-stat-card';
+  // 1. Delegated Linear/Raycast-style radial spotlight on developer cards (rAF throttled + cached rect)
+  const spotSelector = '.fact-card, .focus-card, .current-card, .timeline-content, .tool-card';
+  let spotCard = null;
+  let spotRect = null;
+  let spotX = 0;
+  let spotY = 0;
+  let spotRaf = false;
+
+  const flushSpot = () => {
+    spotRaf = false;
+    if (!spotCard || !spotRect) return;
+    spotCard.style.setProperty('--spot-x', `${(spotX - spotRect.left).toFixed(1)}px`);
+    spotCard.style.setProperty('--spot-y', `${(spotY - spotRect.top).toFixed(1)}px`);
+  };
+
   document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest(spotSelector);
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--spot-x', `${(e.clientX - rect.left).toFixed(1)}px`);
-    card.style.setProperty('--spot-y', `${(e.clientY - rect.top).toFixed(1)}px`);
+    const card = e.target.closest?.(spotSelector);
+    if (!card) {
+      spotCard = null;
+      spotRect = null;
+      return;
+    }
+    if (card !== spotCard || !spotRect) {
+      spotCard = card;
+      spotRect = card.getBoundingClientRect();
+    }
+    spotX = e.clientX;
+    spotY = e.clientY;
+    if (!spotRaf) {
+      spotRaf = true;
+      requestAnimationFrame(flushSpot);
+    }
+  }, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (spotCard) spotRect = spotCard.getBoundingClientRect();
   }, { passive: true });
 
   // 2. Crisp ephemeral developer toast
@@ -934,6 +1282,71 @@ export function initDevFeatures(lenisInstance) {
 
   document.getElementById('contact-copy-btn')?.addEventListener('click', copyEmail);
 
+  // 2b. Interactive Holographic LinkedIn Connect Pass (Tilt + Shockwave + Copy)
+  const liCard = document.getElementById('linkedin-connect-card');
+  const liWave = document.getElementById('li-pulse-shockwave');
+  const liCta = document.getElementById('linkedin-connect-cta');
+  const liCopyBtn = document.getElementById('li-copy-url-btn');
+  if (liCard) {
+    let liRect = null;
+    let liRaf = false;
+    let liPx = 0;
+    let liPy = 0;
+
+    const flushLiTilt = () => {
+      liRaf = false;
+      if (!liRect) return;
+      const nx = (liPx - liRect.left) / Math.max(1, liRect.width) - 0.5;
+      const ny = (liPy - liRect.top) / Math.max(1, liRect.height) - 0.5;
+      liCard.style.setProperty('--li-rx', `${(-ny * 9).toFixed(2)}deg`);
+      liCard.style.setProperty('--li-ry', `${(nx * 11).toFixed(2)}deg`);
+      liCard.style.setProperty('--li-mx', `${((nx + 0.5) * 100).toFixed(1)}%`);
+      liCard.style.setProperty('--li-my', `${((ny + 0.5) * 100).toFixed(1)}%`);
+    };
+
+    liCard.addEventListener('pointerenter', () => {
+      liRect = liCard.getBoundingClientRect();
+    }, { passive: true });
+    liCard.addEventListener('pointermove', (e) => {
+      if (!liRect) liRect = liCard.getBoundingClientRect();
+      liPx = e.clientX;
+      liPy = e.clientY;
+      if (!liRaf) {
+        liRaf = true;
+        requestAnimationFrame(flushLiTilt);
+      }
+    }, { passive: true });
+    liCard.addEventListener('pointerleave', () => {
+      liRect = null;
+      liCard.style.setProperty('--li-rx', '0deg');
+      liCard.style.setProperty('--li-ry', '0deg');
+    }, { passive: true });
+
+    liCta?.addEventListener('click', () => {
+      if (liWave) {
+        liWave.classList.remove('burst');
+        void liWave.offsetWidth;
+        liWave.classList.add('burst');
+      }
+      showToast('Signal dispatched -> Opening LinkedIn');
+    });
+
+    liCopyBtn?.addEventListener('click', async () => {
+      const liUrl = 'https://www.linkedin.com/in/aniketsingh45/';
+      try {
+        await navigator.clipboard.writeText(liUrl);
+      } catch {
+        // Clipboard API blocked in restricted contexts
+      }
+      if (liWave) {
+        liWave.classList.remove('burst');
+        void liWave.offsetWidth;
+        liWave.classList.add('burst');
+      }
+      showToast('Copied LinkedIn profile link');
+    });
+  }
+
   // 3. Ctrl+K / Cmd+K Developer Command Palette
   const palette = document.getElementById('cmd-palette');
   const backdrop = document.getElementById('cmd-palette-backdrop');
@@ -948,11 +1361,12 @@ export function initDevFeatures(lenisInstance) {
     { label: 'Go to Experience', hint: '02', keywords: 'experience cdac bmsk rpsit journey', run: () => scrollToSec('#experience') },
     { label: 'Go to Creative Universe (Skills)', hint: '03', keywords: 'skills python react tensorflow docker universe', run: () => scrollToSec('#skills') },
     { label: 'Go to How I Work', hint: '04', keywords: 'workflow how i work pipeline tools vscode docker', run: () => scrollToSec('#workflow') },
-    { label: 'Go to Certifications', hint: '05', keywords: 'certifications nvidia ibm', run: () => scrollToSec('#certifications') },
-    { label: 'Go to Selected Work (3D Showcase)', hint: '06', keywords: 'projects resusmart survibe aapda freshguard', run: () => scrollToSec('#projects') },
-    { label: 'Go to GitHub Stats', hint: '07', keywords: 'github repos open source', run: () => scrollToSec('#github') },
-    { label: 'Go to Contact', hint: '08', keywords: 'contact email hire message', run: () => scrollToSec('#contact') },
-    { label: 'Toggle Projects View (3D Arc / Grid)', hint: 'UI', keywords: 'toggle grid 3d projects', run: () => document.getElementById('arc-mode-toggle')?.click() },
+    { label: 'Go to Interactive Vault (All 3 Doors)', hint: '05', keywords: 'vault doors showcase projects websites certificates', run: () => { window.__closeVaultDoor?.(); scrollToSec('#projects'); } },
+    { label: 'Open Door 1: Engineering Projects', hint: 'DOOR 01', keywords: 'projects resusmart aapda freshguard ml', run: () => window.__openVaultDoor?.('projects', true) },
+    { label: 'Open Door 2: Live Websites (11)', hint: 'DOOR 02', keywords: 'websites showcase survibe auraroutine bella cafe', run: () => window.__openVaultDoor?.('websites', true) },
+    { label: 'Open Door 3: Certificates (19)', hint: 'DOOR 03', keywords: 'certifications cdac google anthropic cisco', run: () => window.__openVaultDoor?.('certificates', true) },
+    { label: 'Go to GitHub Stats', hint: '06', keywords: 'github repos open source', run: () => scrollToSec('#github') },
+    { label: 'Go to Contact', hint: '07', keywords: 'contact email hire message', run: () => scrollToSec('#contact') },
     { label: 'Copy Email (aniketsingh4500@gmail.com)', hint: 'COPY', keywords: 'copy email mail clipboard', run: copyEmail },
     { label: 'Download Resume PDF', hint: 'PDF', keywords: 'resume cv pdf download', run: () => {
       const a = document.createElement('a');
