@@ -56,9 +56,8 @@ export class CinematicIntro {
     this.spriteSmokeDense = null;
 
     this._onResize = () => this.resize();
-    this._onKeyDown = (e) => {
-      if ((e.code === 'Escape' || e.code === 'Space') && !this.isCompleted) {
-        e.preventDefault();
+    this._onWheel = (e) => {
+      if (!this.isCompleted && this.waveTime > 1.0 && Math.abs(e.deltaY) > 16) {
         this.exitPreloader();
       }
     };
@@ -575,7 +574,14 @@ export class CinematicIntro {
       });
     }
 
+    this._onKeyDown = this._onKeyDown || ((e) => {
+      if ((e.code === 'Escape' || e.code === 'Space') && !this.isCompleted) {
+        e.preventDefault();
+        this.exitPreloader();
+      }
+    });
     window.addEventListener('keydown', this._onKeyDown);
+    window.addEventListener('wheel', this._onWheel, { passive: true });
   }
 
   exitPreloader() {
@@ -588,6 +594,7 @@ export class CinematicIntro {
 
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('keydown', this._onKeyDown);
+    window.removeEventListener('wheel', this._onWheel);
 
     if (this.container) {
       this.container.style.pointerEvents = 'none';
