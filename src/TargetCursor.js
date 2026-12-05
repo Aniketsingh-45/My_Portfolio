@@ -83,21 +83,51 @@ export default class TargetCursor {
     document.body.appendChild(this.wrapper);
   }
 
+  isPreloaderActive() {
+    const preloader = document.getElementById('preloader');
+    return Boolean(preloader && preloader.style.display !== 'none' && preloader.style.pointerEvents !== 'none');
+  }
+
+  syncReadyState() {
+    if (!this.wrapper) return;
+    if (this.isPreloaderActive()) {
+      this.wrapper.style.opacity = '0';
+      if (this.hideDefaultCursor && document.body.style.cursor === 'none') {
+        document.body.style.cursor = this.originalCursor || '';
+      }
+      return;
+    }
+
+    if (this.hideDefaultCursor && document.body.style.cursor !== 'none') {
+      document.body.style.cursor = 'none';
+    }
+
+    const { x: offsetX, y: offsetY } = getContainingBlockOffset(this.containingBlock);
+    if (this.quickX && this.quickY) {
+      this.quickX(this.mouseX - offsetX);
+      this.quickY(this.mouseY - offsetY);
+    }
+    this.hasMoved = true;
+    this.wrapper.style.opacity = '1';
+  }
+
   moveCursor(x, y) {
     if (!this.wrapper) return;
     this.mouseX = x;
     this.mouseY = y;
 
-    const preloader = document.getElementById('preloader');
-    const preloaderActive = preloader && preloader.style.display !== 'none' && preloader.style.pointerEvents !== 'none';
-    if (preloaderActive) {
+    if (this.isPreloaderActive()) {
       this.wrapper.style.opacity = '0';
       return;
     }
 
+    if (this.hideDefaultCursor && document.body.style.cursor !== 'none') {
+      document.body.style.cursor = 'none';
+    }
+
     if (!this.hasMoved) {
       this.hasMoved = true;
-      gsap.to(this.wrapper, { opacity: 1, duration: 0.2, overwrite: 'auto' });
+      this.wrapper.style.opacity = '1';
     } else if (this.wrapper.style.opacity === '0') {
       this.wrapper.style.opacity = '1';
     }
@@ -141,9 +171,10 @@ export default class TargetCursor {
 
   init() {
     this.originalCursor = document.body.style.cursor;
-    if (this.hideDefaultCursor) {
+    if (this.hideDefaultCursor && !this.isPreloaderActive()) {
       document.body.style.cursor = 'none';
     }
+    window.__syncTargetCursor = () => this.syncReadyState();
 
     this.containingBlock = getContainingBlock(this.wrapper);
     const getOffset = () => getContainingBlockOffset(this.containingBlock);
