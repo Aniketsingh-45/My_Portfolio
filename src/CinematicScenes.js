@@ -85,7 +85,7 @@ export function initDevBackdrop() {
   let mouseY = -9999;
   const ripples = [];
 
-  const BACKDROP_SCALE = 0.6;
+  const BACKDROP_SCALE = 0.5;
   let shellTopDoc = shellEl.getBoundingClientRect().top + window.scrollY;
 
   const setup = () => {
@@ -293,10 +293,11 @@ export function initDevBackdrop() {
       ctx.fillRect(s.x, s.y, s.size, s.size);
     }
 
-    // Neural constellation lines strictly inside pointer interaction zone
+    // Neural constellation lines strictly inside pointer interaction zone (capped to avoid O(n^2) spikes)
     if (activeNearMouse.length > 0) {
+      const limit = Math.min(activeNearMouse.length, 16);
       ctx.lineWidth = 1;
-      for (let i = 0; i < activeNearMouse.length; i++) {
+      for (let i = 0; i < limit; i++) {
         const a = activeNearMouse[i];
         ctx.globalAlpha = (1 - a.dist / 150) * 0.28;
         ctx.strokeStyle = '#ff2d55';
@@ -305,7 +306,7 @@ export function initDevBackdrop() {
         ctx.lineTo(mouseX, mouseY);
         ctx.stroke();
 
-        for (let j = i + 1; j < activeNearMouse.length; j++) {
+        for (let j = i + 1; j < limit; j++) {
           const b = activeNearMouse[j];
           const pairDist = Math.hypot(a.s.x - b.s.x, a.s.y - b.s.y);
           if (pairDist < 110) {
@@ -395,23 +396,30 @@ export function initSkillsUniverse() {
   let pointerX = 0;
   let pointerY = 0;
 
+  let stageW = stage.offsetWidth || 1200;
+  let stageH = stage.offsetHeight || 720;
+  let isMobileStage = window.innerWidth <= 768;
+  let stageRect = null;
+
+  stage.addEventListener('pointerenter', () => {
+    stageRect = stage.getBoundingClientRect();
+  }, { passive: true });
   stage.addEventListener('pointermove', (e) => {
-    const rect = stage.getBoundingClientRect();
-    pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    const rect = stageRect || stage.getBoundingClientRect();
+    stageRect = rect;
+    pointerX = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+    pointerY = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
   }, { passive: true });
 
   stage.addEventListener('pointerleave', () => {
     pointerX = 0;
     pointerY = 0;
+    stageRect = null;
   }, { passive: true });
 
   const layoutOrbit = (dt) => {
-    const w = stage.offsetWidth || 1200;
-    const h = stage.offsetHeight || 720;
-    const isMobile = window.innerWidth <= 768;
-    const rx = isMobile ? w * 0.40 : Math.min(w * 0.42, 580);
-    const ry = isMobile ? h * 0.16 : h * 0.21;
+    const rx = isMobileStage ? stageW * 0.40 : Math.min(stageW * 0.42, 580);
+    const ry = isMobileStage ? stageH * 0.16 : stageH * 0.21;
 
     orbitTime += dt * 0.28;
 
@@ -423,16 +431,19 @@ export function initSkillsUniverse() {
       const depth = Math.sin(angle); // -1 back -> +1 front
 
       const x = Math.cos(angle) * rx + pointerX * depth * 22;
-      const y = depth * ry - Math.cos(angle) * (isMobile ? 28 : 68) + pointerY * depth * 14 + (isMobile ? 20 : 34);
+      const y = depth * ry - Math.cos(angle) * (isMobileStage ? 28 : 68) + pointerY * depth * 14 + (isMobileStage ? 20 : 34);
       const scale = 0.65 + (depth + 1) * 0.24;
-      // Attenuate rear cards smoothly so behind-portrait cards recede organically in space
       const opacity = depth < -0.15
         ? Math.max(0.24, 0.46 + depth * 0.22)
         : 0.48 + (depth + 1) * 0.26;
+      const nextZ = depth > 0.05 ? '6' : '2';
 
       card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
       card.style.opacity = opacity.toFixed(3);
-      card.style.zIndex = depth > 0.05 ? '6' : '2';
+      if (card._lastZ !== nextZ) {
+        card._lastZ = nextZ;
+        card.style.zIndex = nextZ;
+      }
     }
   };
 
@@ -450,6 +461,10 @@ export function initSkillsUniverse() {
   };
 
   window.addEventListener('resize', () => {
+    stageW = stage.offsetWidth || 1200;
+    stageH = stage.offsetHeight || 720;
+    isMobileStage = window.innerWidth <= 768;
+    stageRect = null;
     layoutOrbit(0);
   }, { passive: true });
 
@@ -1719,9 +1734,12 @@ export function initSkillPhysicsPile() {
     kickLoop();
   };
 
+  let cachedArenaW = stage.clientWidth || 1000;
+  let cachedArenaH = stage.clientHeight || 500;
+
   const syncDomFromPhysics = () => {
-    const w = stage.clientWidth || 1000;
-    const h = stage.clientHeight || 500;
+    const w = cachedArenaW;
+    const h = cachedArenaH;
     const pad = 8;
     for (let i = 0; i < activePairs.length; i++) {
       const p = activePairs[i];
@@ -2098,6 +2116,8 @@ export function initSkillPhysicsPile() {
   }
 
   window.addEventListener('resize', () => {
+    cachedArenaW = stage.clientWidth || 1000;
+    cachedArenaH = stage.clientHeight || 500;
     sizeFxCanvas();
     updateCachedMuzzle();
     if (isDesktopPhysics()) {
