@@ -9,6 +9,7 @@ import Lenis from 'lenis';
 import TargetCursor from './TargetCursor.js';
 import BubbleMenu from './BubbleMenu.js';
 import InteractiveParticles from './InteractiveParticles.js';
+import { mountProfileCard } from './ProfileCard.js';
 import { initBorderGlow } from './BorderGlow.js';
 import { initGithubFetch } from './GithubFetch.js';
 import { initVengenceMusicPlayer } from './js/music-player.js';
@@ -79,7 +80,7 @@ function preloadRemainingFrames() {
   if (scrollPreloadStarted) return;
   scrollPreloadStarted = true;
 
-  const BATCH_SIZE = 4;
+  const BATCH_SIZE = 3;
   let nextIdx = 1;
 
   const scheduleNext = (fn) => {
@@ -95,19 +96,28 @@ function preloadRemainingFrames() {
     const end = Math.min(nextIdx + BATCH_SIZE, TOTAL_FRAMES);
     let pending = end - nextIdx;
 
+    const finishOne = (idx, img) => {
+      if (img) images[idx] = img;
+      pending--;
+      if (pending === 0) {
+        nextIdx = end;
+        scheduleNext(loadBatch);
+      }
+    };
+
     for (let i = nextIdx; i < end; i++) {
       const idx = i;
       const img = new Image();
       img.decoding = 'async';
-      img.src = framePath(idx + 1);
-      img.onload = img.onerror = () => {
-        images[idx] = img;
-        pending--;
-        if (pending === 0) {
-          nextIdx = end;
-          scheduleNext(loadBatch);
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(() => finishOne(idx, img));
+        } else {
+          finishOne(idx, img);
         }
       };
+      img.onerror = () => finishOne(idx, null);
+      img.src = framePath(idx + 1);
     }
   };
 
@@ -152,27 +162,31 @@ function initCinematicIntro() {
     if (heroTimeline && heroTimeline.paused()) {
       heroTimeline.play(0);
     }
+    window.__syncTargetCursor?.();
+  };
+
+  const staggerBelowFoldBoot = () => {
+    document.body.style.overflow = '';
+    window.__syncTargetCursor?.();
+    requestAnimationFrame(() => {
+      initBelowFoldFeatures();
+      lenis.resize?.();
+      setTimeout(() => {
+        ScrollTrigger.refresh();
+        preloadRemainingFrames();
+      }, 210);
+    });
   };
 
   if (!preloaderEl) {
     revealHeroImmediately();
-    document.body.style.overflow = '';
-    initBelowFoldFeatures();
-    preloadRemainingFrames();
-    lenis.resize?.();
-    ScrollTrigger.refresh();
+    staggerBelowFoldBoot();
     return;
   }
 
   window.introInstance = new CinematicIntro({
     onBeforeExit: revealHeroImmediately,
-    onComplete: () => {
-      document.body.style.overflow = '';
-      initBelowFoldFeatures();
-      preloadRemainingFrames();
-      lenis.resize?.();
-      ScrollTrigger.refresh();
-    }
+    onComplete: staggerBelowFoldBoot
   });
 }
 
@@ -298,13 +312,25 @@ new TargetCursor({
 function initHeroAndNav() {
   if (navbar) {
     let lastY = 0;
+    let isScrolled = false;
+    let isNavHidden = false;
     lenis.on('scroll', (e) => {
       const y = e.scroll;
-      navbar.classList.toggle('scrolled', y > 60);
+      const nextScrolled = y > 60;
+      if (nextScrolled !== isScrolled) {
+        isScrolled = nextScrolled;
+        navbar.classList.toggle('scrolled', isScrolled);
+      }
       if (y > 100) {
-        if (y > lastY + 8) navbar.classList.add('hidden');
-        else if (y < lastY - 4) navbar.classList.remove('hidden');
-      } else {
+        if (y > lastY + 8 && !isNavHidden) {
+          isNavHidden = true;
+          navbar.classList.add('hidden');
+        } else if (y < lastY - 4 && isNavHidden) {
+          isNavHidden = false;
+          navbar.classList.remove('hidden');
+        }
+      } else if (isNavHidden) {
+        isNavHidden = false;
         navbar.classList.remove('hidden');
       }
       lastY = y;
@@ -371,12 +397,26 @@ function initBelowFoldFeatures() {
     { label: 'Contact', href: '#contact', rotation: -8, hoverStyles: { bgColor: '#39ff14', textColor: '#111' } }
   ];
 
-  new BubbleMenu({
+  const bubbleMenu = new BubbleMenu({
     logo: 'A<span class="dot" style="color: #00ffff">.</span>S',
     items: navItems,
     menuBg: '#111',
     menuContentColor: '#fff',
     useFixedPosition: true,
+  });
+
+  bubbleMenu.bubbles?.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href');
+      if (!href || !href.startsWith('#') || href === '#') return;
+      const target = document.querySelector(href);
+      if (!target) return;
+      e.preventDefault();
+      setTimeout(() => {
+        document.body.style.overflow = '';
+        lenis.scrollTo(target, { offset: -80 });
+      }, 220);
+    });
   });
 
   // Pin Hero section tightly so all 192 Vivo frames play fast & finish in-frame before fading out
@@ -400,12 +440,13 @@ function initBelowFoldFeatures() {
     );
   });
 
-  // Section eyebrows with smooth tracking settle
+  // Section eyebrows without layout-reflow letterSpacing animation
   gsap.utils.toArray('.section-eyebrow').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, x: -18, letterSpacing: '6px' },
+      { opacity: 0, x: -18 },
       {
-        opacity: 1, x: 0, letterSpacing: '3px', duration: 0.75, ease: 'expo.out',
+        opacity: 1, x: 0, duration: 0.7, ease: 'expo.out',
+        clearProps: 'transform,willChange',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true }
       }
     );
@@ -422,22 +463,44 @@ function initBelowFoldFeatures() {
       }
     );
   }
-  const profileFrame = document.querySelector('#about .profile-frame');
-  if (profileFrame) {
-    gsap.fromTo(profileFrame,
-      { opacity: 0, scale: 1.06, y: 24 },
-      {
-        opacity: 1, scale: 1, y: 0, duration: 1.0, ease: 'power3.out',
-        scrollTrigger: { trigger: profileFrame, start: 'top 85%', once: true }
+  const aboutCardHost = document.getElementById('about-profile-card');
+  if (aboutCardHost) {
+    mountProfileCard(aboutCardHost, {
+      name: 'Aniket Singh',
+      title: 'AI / ML Engineer',
+      handle: 'aniketsingh45',
+      status: 'Online',
+      statusColor: '#22c55e',
+      contactText: 'Contact',
+      avatarUrl: './about/profile-cutout.png',
+      iconUrl: './about/card-pattern.svg',
+      miniAvatarUrl: './about/profile-avatar.png',
+      backdropColor: '#221426',
+      holo: 0.78,
+      glare: 0.45,
+      tiltStrength: 12,
+      parallax: 8,
+      radius: 16,
+      enableTilt: true,
+      intro: true,
+      showUserInfo: true,
+      enableMobileTilt: false,
+      theme: 'dark',
+      onContactClick: () => {
+        const contactSection = document.getElementById('contact');
+        if (contactSection) lenis.scrollTo(contactSection, { offset: -80 });
       }
-    );
+    });
   }
 
-  // Generic fade-up elements (skipping sections with custom dedicated choreography)
+  // Generic fade-up elements (clear transform & will-change after reveal)
   gsap.set('.reveal-up:not(#about .about-text p)', { opacity: 0, y: 36 });
   ScrollTrigger.batch('.reveal-up:not(#about .about-text p)', {
     start: 'top 92%', once: true,
-    onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out' })
+    onEnter: batch => gsap.to(batch, {
+      opacity: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out',
+      clearProps: 'transform,willChange'
+    })
   });
 
   // About facts & focus staggered crystal reveal
@@ -547,50 +610,71 @@ function initBelowFoldFeatures() {
       { opacity: 0, y: 28, scale: 0.97 },
       {
         opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'power3.out',
+        clearProps: 'transform,willChange',
         scrollTrigger: { trigger: contactPanel, start: 'top 88%', once: true }
       }
     );
   }
 
-  // Skill badges entrance + Magnetic Shine + Smooth Hover
+  // Pause off-screen marquee animations cleanly
+  const marquees = document.querySelectorAll('.marquee-section');
+  if (marquees.length && 'IntersectionObserver' in window) {
+    const marqueeObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.target.classList.toggle('is-offscreen', !entry.isIntersecting));
+    }, { rootMargin: '120px' });
+    marquees.forEach((m) => marqueeObs.observe(m));
+  }
+
+  // Skill badges entrance + single delegated lightweight pointer glare
   gsap.set('.skill-badge', { opacity: 0, y: 60, scale: 0.9, rotationX: 20 });
   ScrollTrigger.batch('.skill-badge', {
     start: 'top 90%', once: true,
     onEnter: batch => {
       gsap.to(batch, {
         opacity: 1, y: 0, scale: 1, rotationX: 0,
-        duration: 0.9, stagger: { each: 0.05, from: 'start', grid: 'auto' },
-        ease: 'power3.out'
+        duration: 0.8, stagger: { each: 0.04, from: 'start', grid: 'auto' },
+        ease: 'power3.out',
+        clearProps: 'transform,willChange'
       });
     }
   });
 
-  document.querySelectorAll('.skill-badge').forEach((badge) => {
-    const rX = gsap.quickTo(badge, 'rotateX', { duration: 0.4, ease: 'power2.out' });
-    const rY = gsap.quickTo(badge, 'rotateY', { duration: 0.4, ease: 'power2.out' });
-    const press = gsap.quickTo(badge, 'y', { duration: 0.3, ease: 'power2.out' });
-    let rect = null;
-
-    badge.addEventListener('mouseenter', () => {
-      rect = badge.getBoundingClientRect();
-      press(3);
-    });
-    badge.addEventListener('mousemove', e => {
-      if (!rect) rect = badge.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      badge.style.setProperty('--mx', `${x}px`);
-      badge.style.setProperty('--my', `${y}px`);
-      rX(((y - rect.height / 2) / (rect.height / 2)) * -12);
-      rY(((x - rect.width / 2) / (rect.width / 2)) * 12);
-      gsap.set(badge, { transformPerspective: 800 });
-    });
-    badge.addEventListener('mouseleave', () => {
-      rect = null;
-      press(0);
-      gsap.to(badge, { rotateX: 0, rotateY: 0, duration: 0.8, ease: 'elastic.out(1, 0.4)' });
-    });
-  });
+  const skillsSection = document.getElementById('skills');
+  if (skillsSection) {
+    let activeBadge = null;
+    let badgeRect = null;
+    let bx = 0;
+    let by = 0;
+    let badgeRaf = false;
+    const flushBadge = () => {
+      badgeRaf = false;
+      if (!activeBadge || !badgeRect) return;
+      activeBadge.style.setProperty('--mx', `${(bx - badgeRect.left).toFixed(1)}px`);
+      activeBadge.style.setProperty('--my', `${(by - badgeRect.top).toFixed(1)}px`);
+    };
+    skillsSection.addEventListener('pointermove', (e) => {
+      const badge = e.target.closest?.('.skill-badge');
+      if (!badge) {
+        activeBadge = null;
+        badgeRect = null;
+        return;
+      }
+      if (badge !== activeBadge || !badgeRect) {
+        activeBadge = badge;
+        badgeRect = badge.getBoundingClientRect();
+      }
+      bx = e.clientX;
+      by = e.clientY;
+      if (!badgeRaf) {
+        badgeRaf = true;
+        requestAnimationFrame(flushBadge);
+      }
+    }, { passive: true });
+    skillsSection.addEventListener('pointerleave', () => {
+      activeBadge = null;
+      badgeRect = null;
+    }, { passive: true });
+  }
 
   // Legacy batch removed cleanly (handled by .github-panel-surface above)
 
@@ -641,15 +725,10 @@ function initBelowFoldFeatures() {
     );
   });
 
-  // Glow orbs drift
-  gsap.to('.glow-orb-1', {
-    y: '+=80px', yoyo: true, repeat: -1, duration: 6, ease: 'sine.inOut',
-    scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 3, toggleActions: 'play none reverse none' }
-  });
-
   // Staggered footer items
   gsap.fromTo('.footer-col, .footer-logo', { opacity: 0, y: 30 }, {
     opacity: 1, y: 0, duration: 0.9, stagger: 0.12, ease: 'back.out(1.5)',
+    clearProps: 'transform,willChange',
     scrollTrigger: { trigger: 'footer', start: 'top 90%', once: true }
   });
 
@@ -657,38 +736,46 @@ function initBelowFoldFeatures() {
     musicPlayerInitialized = true;
     initVengenceMusicPlayer();
   }
-  initBorderGlow();
-  initGithubFetch();
-  initProjectSliders();
-  initProjectModal();
   initDevBackdrop();
   initDevFeatures(lenis);
-  initSkillsUniverse();
-  initSkillPhysicsPile();
-  initJourneyTimeline();
-  initProjectsVault(lenis);
-  initFinaleCurtain();
-  initContactMorphing();
   initCreepyEyes();
   initEasterEgg();
 
-  // Initialize footer InteractiveParticles lazily when near viewport so startup stays 60fps
-  const particleContainer = document.getElementById('portrait-particle-container');
-  if (particleContainer) {
-    let particlesLoaded = false;
-    const initFooterParticles = () => {
-      if (particlesLoaded) return;
-      particlesLoaded = true;
-      new InteractiveParticles('portrait-particle-container', './profile.jpg');
-    };
-    const obs = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        obs.disconnect();
-        initFooterParticles();
-      }
-    }, { rootMargin: '900px' });
-    obs.observe(particleContainer);
-  }
+  // Slice 2 (next frames): Vault DOM + modals + glow + contact popovers
+  setTimeout(() => {
+    initProjectsVault(lenis);
+    initProjectSliders();
+    initProjectModal();
+    initBorderGlow();
+    initContactMorphing();
+  }, 32);
+
+  // Slice 3: Heavy physics, orbiting universe, timeline, finale smoke & GitHub telemetry
+  setTimeout(() => {
+    initSkillsUniverse();
+    initSkillPhysicsPile();
+    initJourneyTimeline();
+    initFinaleCurtain();
+    initGithubFetch();
+
+    // Initialize footer InteractiveParticles lazily when near viewport so startup stays 60fps
+    const particleContainer = document.getElementById('portrait-particle-container');
+    if (particleContainer) {
+      let particlesLoaded = false;
+      const initFooterParticles = () => {
+        if (particlesLoaded) return;
+        particlesLoaded = true;
+        new InteractiveParticles('portrait-particle-container', './profile.jpg');
+      };
+      const obs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          obs.disconnect();
+          initFooterParticles();
+        }
+      }, { rootMargin: '900px' });
+      obs.observe(particleContainer);
+    }
+  }, 76);
 }
 
 function initCreepyEyes() {
@@ -976,46 +1063,50 @@ function initDockEffect() {
   const dockContainer = document.querySelector('.nav-links');
   if (!dockContainer) return;
   const dockItems = Array.from(dockContainer.querySelectorAll('li'));
+  const scaleSetters = dockItems.map((item) => gsap.quickTo(item, 'scale', { duration: 0.16, ease: 'power2.out' }));
 
-  const maxDistance = 150;
+  const maxDistance = 140;
   const minScale = 1;
-  const maxScale = 1.35;
+  const maxScale = 1.24;
+  let centers = [];
+  let dockRaf = false;
+  let clientX = 0;
 
-  dockContainer.addEventListener('mousemove', (e) => {
-    dockItems.forEach((item) => {
+  const refreshCenters = () => {
+    centers = dockItems.map((item) => {
       const rect = item.getBoundingClientRect();
-      const itemCenterX = rect.left + rect.width / 2;
-      const distance = Math.abs(e.clientX - itemCenterX);
+      return rect.left + rect.width * 0.5;
+    });
+  };
 
+  const flushDock = () => {
+    dockRaf = false;
+    if (!centers.length) refreshCenters();
+    for (let i = 0; i < dockItems.length; i++) {
+      const distance = Math.abs(clientX - centers[i]);
       let scale = minScale;
       if (distance < maxDistance) {
         const progress = 1 - distance / maxDistance;
         const ease = 1 - Math.pow(1 - progress, 2);
         scale = minScale + (maxScale - minScale) * ease;
       }
+      scaleSetters[i](scale);
+    }
+  };
 
-      gsap.to(item, {
-        scale: scale,
-        margin: `0 ${(scale - 1) * 16}px`,
-        transformOrigin: 'bottom center',
-        duration: 0.15,
-        ease: 'power2.out',
-        overwrite: 'auto'
-      });
-    });
-  });
+  dockContainer.addEventListener('mouseenter', refreshCenters, { passive: true });
+  dockContainer.addEventListener('mousemove', (e) => {
+    clientX = e.clientX;
+    if (!dockRaf) {
+      dockRaf = true;
+      requestAnimationFrame(flushDock);
+    }
+  }, { passive: true });
 
   dockContainer.addEventListener('mouseleave', () => {
-    dockItems.forEach((item) => {
-      gsap.to(item, {
-        scale: minScale,
-        margin: '0px',
-        duration: 0.3,
-        ease: 'power2.out',
-        overwrite: 'auto'
-      });
-    });
-  });
+    centers = [];
+    for (let i = 0; i < scaleSetters.length; i++) scaleSetters[i](minScale);
+  }, { passive: true });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1068,6 +1159,8 @@ function initProjectModal() {
       if (title) modalTitle.textContent = title;
       if (linkEl && linkEl.href) {
         modalLink.href = linkEl.href;
+        modalLink.rel = 'noopener noreferrer';
+        modalLink.textContent = linkEl.textContent?.trim() || 'GitHub \u2197';
         modalLink.style.display = 'inline-flex';
       } else {
         modalLink.style.display = 'none';
