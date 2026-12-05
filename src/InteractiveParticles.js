@@ -5,8 +5,8 @@ export default class InteractiveParticles {
     
     this.imageSrc = imageSrc;
     this.options = {
-      particleSize: 2.5,
-      particleSpacing: 4, // Balanced density for crisp portrait + zero frame drops
+      particleSize: 3,
+      particleSpacing: 6, // Lightweight spacing (~2.25x fewer particles, smooth 60fps)
       mouseRadius: 80,
       repelForce: 0.15,
       springForce: 0.08,
@@ -73,10 +73,13 @@ export default class InteractiveParticles {
       this.wake();
     }, { passive: true });
     window.addEventListener('scroll', () => {
-      if (this.cachedRect) this.cachedRect = this.canvas.getBoundingClientRect();
+      this.cachedRect = null;
     }, { passive: true });
 
     await this.loadImage();
+    if (this.image?.decode) {
+      await this.image.decode().catch(() => {});
+    }
     
     this.resize();
     window.addEventListener('resize', () => {
@@ -163,7 +166,7 @@ export default class InteractiveParticles {
         const alpha = data[index + 3];
         
         // Dark theme background typically hides very dark pixels, but we check alpha
-        if (alpha > 10) { 
+        if (alpha > 10 && (data[index] + data[index + 1] + data[index + 2]) > 24) {
           const r = data[index];
           const g = data[index + 1];
           const b = data[index + 2];
