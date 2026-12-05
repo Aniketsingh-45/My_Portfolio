@@ -49,6 +49,9 @@ export class CinematicIntro {
     this.timeouts = [];
 
     this.skyGradient = null;
+    this.waveGradients = [];
+    this.goldBuckets = null;
+    this.nameBuckets = null;
     this.textContrastScrim = null;
     this.sparkleSprites = {};
     this.spriteSmokeLight = null;
@@ -85,11 +88,16 @@ export class CinematicIntro {
     }
 
     this.createSparkleSprites();
-    this.createSmokeSprites();
     this.resize();
     this.initStars();
-    this.initSmokePools();
     this.bindEvents();
+
+    // Build smoke sprites & pools lazily after first frame paints (smoke starts at 2.35s)
+    setTimeout(() => {
+      if (this.isCompleted) return;
+      this.createSmokeSprites();
+      this.initSmokePools();
+    }, 320);
 
     // Decode portrait asynchronously early so emergence at 3.65s is instantaneous
     if (this.portrait && typeof this.portrait.decode === 'function') {
@@ -106,11 +114,7 @@ export class CinematicIntro {
       this.sampleParticles();
       requestAnimationFrame(() => {
         if (this.isCompleted || this.timeline) return;
-        requestAnimationFrame(() => {
-          if (!this.isCompleted && !this.timeline) {
-            this.playTimeline();
-          }
-        });
+        this.playTimeline();
       });
     };
 
@@ -242,6 +246,20 @@ export class CinematicIntro {
     scrim.addColorStop(1, 'rgba(5, 0, 8, 0)');
     this.textContrastScrim = scrim;
 
+    // Cache horizon wave gradients on resize (eliminates 3 gradient allocations per frame)
+    const h = this.height;
+    const waveDefs = [
+      { baseY: h * 0.58, amp1: 15, fillTop: 'rgba(20, 4, 16, 0.85)', fillBot: 'rgba(6, 0, 10, 0.96)' },
+      { baseY: h * 0.70, amp1: 21, fillTop: 'rgba(18, 2, 14, 0.90)', fillBot: 'rgba(5, 0, 8, 0.98)' },
+      { baseY: h * 0.82, amp1: 26, fillTop: 'rgba(10, 1, 10, 0.94)', fillBot: 'rgba(3, 0, 5, 1)' }
+    ];
+    this.waveGradients = waveDefs.map((wDef) => {
+      const g = this.ctx.createLinearGradient(0, wDef.baseY - wDef.amp1, 0, h);
+      g.addColorStop(0, wDef.fillTop);
+      g.addColorStop(1, wDef.fillBot);
+      return g;
+    });
+
     if (this.fgCanvas && this.fgCtx) {
       this.fgCanvas.width = Math.floor(this.width * this.dpr);
       this.fgCanvas.height = Math.floor(this.height * this.dpr);
@@ -278,13 +296,13 @@ export class CinematicIntro {
     const isMobile = w < 768;
 
     this.backSmokePuffs = [];
-    const backCount = isMobile ? 22 : 34;
+    const backCount = isMobile ? 11 : 16;
     for (let i = 0; i < backCount; i++) {
       this.backSmokePuffs.push(this.createPuff(w, h, false));
     }
 
     this.foreSmokePuffs = [];
-    const foreCount = isMobile ? 16 : 24;
+    const foreCount = isMobile ? 7 : 10;
     for (let i = 0; i < foreCount; i++) {
       this.foreSmokePuffs.push(this.createPuff(w, h, true));
     }
@@ -352,8 +370,8 @@ export class CinematicIntro {
     const imgData = offCtx.getImageData(0, 0, w, bandHeight).data;
     const coords = [];
     const isMobile = this.width < 768;
-    // Dense crisp sampling so letters look bold, solid, and high-contrast
-    const step = isMobile ? 3.2 : 2.8;
+    // Crisp, fast sampling step (balanced count keeps text bold and animation locked at 60fps)
+    const step = isMobile ? 3.8 : 3.4;
 
     let splitX = w / 2;
     if (!isPortfolio) {
@@ -445,7 +463,7 @@ export class CinematicIntro {
         ? nameCrimsonPalette[Math.floor(Math.random() * nameCrimsonPalette.length)]
         : nameWhitePalette[Math.floor(Math.random() * nameWhitePalette.length)];
 
-      const hasSparkleHalo = (i % 7 === 0);
+      const hasSparkleHalo = (i % 10 === 0);
 
       this.particles.push({
         sX: startX,
@@ -462,13 +480,29 @@ export class CinematicIntro {
         goldKey: gc.key,
         nameColor: nc.hex,
         nameKey: nc.key,
-        dotSize: Math.random() * 0.8 + 2.3, // Solid 2.3px-3.1px for crisp bold contrast
+        dotSize: Math.random() * 0.8 + 2.4,
         haloSize: Math.random() * 3 + 6,
         hasSparkleHalo,
         twinklePhase: Math.random() * Math.PI * 2,
-        twinkleSpeed: Math.random() * 4.0 + 2.5
+        twinkleSpeed: Math.random() * 4.0 + 2.5,
+        cx: 0,
+        cy: 0
       });
     }
+
+    // Group particles by color once so renderParticles does <= 4 fillStyle changes per frame (instead of ~2000!)
+    const buildBuckets = (colorField) => {
+      const map = new Map();
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
+        const col = p[colorField];
+        if (!map.has(col)) map.set(col, []);
+        map.get(col).push(p);
+      }
+      return Array.from(map.entries());
+    };
+    this.goldBuckets = buildBuckets('goldColor');
+    this.nameBuckets = buildBuckets('nameColor');
   }
 
   playTimeline() {
@@ -522,13 +556,11 @@ export class CinematicIntro {
           this.stage.style.display = 'flex';
           gsap.fromTo(this.portrait, {
             opacity: 0,
-            scale: 0.94,
-            filter: 'blur(6px)'
+            scale: 0.94
           }, {
             opacity: 1,
             scale: 1.02,
-            filter: 'blur(0px)',
-            duration: 0.9,
+            duration: 0.85,
             ease: 'power2.out'
           });
 
@@ -599,6 +631,7 @@ export class CinematicIntro {
     if (this.container) {
       this.container.style.pointerEvents = 'none';
     }
+    window.__syncTargetCursor?.();
 
     sessionStorage.setItem('portfolio_intro_seen', 'true');
 
@@ -612,6 +645,7 @@ export class CinematicIntro {
       onComplete: () => {
         if (this.container) this.container.style.display = 'none';
         if (this.animId) cancelAnimationFrame(this.animId);
+        window.__syncTargetCursor?.();
         this.onComplete();
       }
     });
@@ -696,14 +730,11 @@ export class CinematicIntro {
       }
     ];
 
-    const step = 18;
+    const step = 28;
     for (let idx = 0; idx < layers.length; idx++) {
       const layer = layers[idx];
 
-      const grad = this.ctx.createLinearGradient(0, layer.baseY - layer.amp1, 0, h);
-      grad.addColorStop(0, layer.fillTop);
-      grad.addColorStop(1, layer.fillBot);
-      this.ctx.fillStyle = grad;
+      this.ctx.fillStyle = (this.waveGradients && this.waveGradients[idx]) || layer.fillBot;
 
       this.ctx.beginPath();
       this.ctx.moveTo(0, h);
@@ -803,7 +834,6 @@ export class CinematicIntro {
 
     const count = this.particles.length;
     const sparkles = [];
-    let lastColor = '';
 
     for (let i = 0; i < count; i++) {
       const p = this.particles[i];
@@ -833,17 +863,25 @@ export class CinematicIntro {
         y = y1 + (p.nY - y1) * mProg + p.arcY * scatterArc;
       }
 
-      const color = isMorphColorSwitched ? p.nameColor : p.goldColor;
-      if (color !== lastColor) {
-        this.ctx.fillStyle = color;
-        lastColor = color;
-      }
-
-      const d = p.dotSize;
-      this.ctx.fillRect(x - d * 0.5, y - d * 0.5, d, d);
+      p.cx = x;
+      p.cy = y;
 
       if (p.hasSparkleHalo) {
         sparkles.push(p, x, y);
+      }
+    }
+
+    // Batch draw by color bucket (only 3-4 fillStyle switches per frame!)
+    const buckets = isMorphColorSwitched ? this.nameBuckets : this.goldBuckets;
+    if (buckets) {
+      for (let b = 0; b < buckets.length; b++) {
+        const [color, list] = buckets[b];
+        this.ctx.fillStyle = color;
+        for (let j = 0; j < list.length; j++) {
+          const p = list[j];
+          const d = p.dotSize;
+          this.ctx.fillRect(p.cx - d * 0.5, p.cy - d * 0.5, d, d);
+        }
       }
     }
 
