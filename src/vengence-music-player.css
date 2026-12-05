@@ -37,10 +37,8 @@
   width: 36px;
   border-radius: 50%;
   border: 1px solid rgba(255, 45, 85, 0.35);
-  background: rgba(8, 0, 14, 0.85);
+  background: rgba(12, 2, 18, 0.94);
   color: var(--accent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: transform 0.2s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
@@ -99,9 +97,7 @@
   align-items: center;
   gap: 12px;
   border-radius: 12px;
-  background: rgba(8, 0, 14, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(10, 2, 16, 0.94);
   padding-left: 96px;
   padding-right: 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.02);
