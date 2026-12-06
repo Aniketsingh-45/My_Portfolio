@@ -189,3 +189,162 @@ export const WEBSITE_SHOWCASE_DATA = [
     iconSvg: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="rgba(255,45,85,0.2)" stroke="#ff2d55" stroke-width="1.6"/><path d="M7.5 10l2.8 2-2.8 2M12.5 14.5h4" stroke="#ff9db4" stroke-width="1.6"/></svg>`
   }
 ];
+
+export const MAIN_PROJECTS_FOLDER_ITEMS = [
+  {
+    id: 'resusmart',
+    title: 'ResuSmart ATS',
+    description: 'AI resume builder & NLP recruiter scorer'
+  },
+  {
+    id: 'aapda-mitra',
+    title: 'AAPDA-MITRA',
+    description: '87% accuracy Bihar flood LSTM engine'
+  },
+  {
+    id: 'freshguard',
+    title: 'FreshGuard AI',
+    description: 'Real-time LLM claim & freshness verifier'
+  },
+  {
+    id: 'class-map',
+    title: 'Class Map FLN',
+    description: 'Hindi speech + handwritten slate EdTech AI'
+  },
+  {
+    id: 'cleansaans',
+    title: 'CleanSaans',
+    description: 'Winter smog & PM2.5 health PWA assistant'
+  }
+];
+
+export const ML_PROJECTS_FOLDER_ITEMS = [
+  {
+    id: 'whatsapp-analyzer',
+    title: 'WhatsApp Analysis',
+    description: 'Pandas & Streamlit chat telemetry app'
+  },
+  {
+    id: 'song-recommender',
+    title: 'Song Recommender',
+    description: 'Cosine similarity + FastAPI + Spotify UI'
+  },
+  {
+    id: 'life-expectancy',
+    title: 'Life Expectancy',
+    description: 'XGBoost + SHAP + Plotly regression app'
+  },
+  {
+    id: 'movie-recommender',
+    title: 'Movie Recommender',
+    description: 'NLP vector engine + dark poster UI'
+  },
+  {
+    id: 'fasal-saakshi',
+    title: 'Fasal Saakshi',
+    description: 'Crop advisory + insurance claim packet'
+  }
+];
+
+export const PROJECT_SHOWCASE_DATA = [
+  {
+    id: 'resusmart',
+    group: 'main',
+    title: 'ResuSmart ATS',
+    subtitle: 'AI Prototyping · NLP · Frontend',
+    src: './projects/resusmart-1.png',
+    alt: 'ResuSmart AI ATS resume builder dashboard',
+    githubUrl: 'https://github.com/Aniketsingh-45/resusmart-ats-resume-builder',
+    liveUrl: null
+  },
+  {
+    id: 'aapda-mitra',
+    group: 'main',
+    title: 'AAPDA-MITRA',
+    subtitle: 'CDAC Patna · TensorFlow LSTM',
+    src: './projects/aapda.jpg',
+    alt: 'AAPDA-MITRA Bihar flood forecasting system',
+    githubUrl: 'https://github.com/Aniketsingh-45',
+    liveUrl: null
+  },
+  {
+    id: 'freshguard',
+    group: 'main',
+    title: 'FreshGuard AI',
+    subtitle: 'LLM Verification · Live Retrieval',
+    src: './projects/freshguard.png',
+    alt: 'FreshGuard AI fact and freshness verification engine',
+    githubUrl: 'https://github.com/Aniketsingh-45/FreshGuard',
+    liveUrl: null
+  },
+  {
+    id: 'class-map',
+    group: 'main',
+    title: 'Class Map FLN',
+    subtitle: 'Speech AI · Slate OCR · EdTech',
+    src: './projects/class-map.jpg',
+    alt: 'Class Map FLN AI multimodal classroom platform',
+    githubUrl: 'https://github.com/Aniketsingh-45/class-map',
+    liveUrl: null
+  },
+  {
+    id: 'cleansaans',
+    group: 'main',
+    title: 'CleanSaans',
+    subtitle: 'Next.js 16 · TypeScript · PWA',
+    src: './projects/cleansaans.jpg',
+    alt: 'CleanSaans mobile-first winter smog and PM2.5 assistant',
+    githubUrl: 'https://github.com/Aniketsingh-45/CleanSaans',
+    liveUrl: 'https://clean-saans.vercel.app/'
+  },
+  {
+    id: 'whatsapp-analyzer',
+    group: 'ml',
+    title: 'WhatsApp Chat Analysis',
+    subtitle: 'Streamlit · Pandas · Sentiment',
+    src: './projects/whatsapp-analyzer.png',
+    alt: 'WhatsApp chat analytics telemetry dashboard',
+    githubUrl: 'https://github.com/Aniketsingh-45/whatsapp_chat_analysis',
+    liveUrl: 'https://chatscape-chat-analysis.streamlit.app/'
+  },
+  {
+    id: 'song-recommender',
+    group: 'ml',
+    title: 'Song Recommending System',
+    subtitle: 'Cosine Similarity · FastAPI · Streamlit',
+    src: './projects/song-recommender.jpg',
+    alt: 'Vibe Sync Pro AI music recommendation system',
+    githubUrl: 'https://github.com/Aniketsingh-45/song_recommanding_system',
+    liveUrl: 'https://vibe-sync-pro.streamlit.app/'
+  },
+  {
+    id: 'life-expectancy',
+    group: 'ml',
+    title: 'Life Expectancy Pipeline',
+    subtitle: 'XGBoost · SHAP · Plotly · Streamlit',
+    src: './projects/life-expectancy.png',
+    alt: 'Life Expectancy ML prediction pipeline',
+    githubUrl: 'https://github.com/Aniketsingh-45/Life-expectancy-',
+    liveUrl: 'https://life-expectancy-1.streamlit.app/'
+  },
+  {
+    id: 'movie-recommender',
+    group: 'ml',
+    title: 'Movie Recommending System',
+    subtitle: 'Vector Space NLP · Streamlit UI',
+    src: './projects/movie-recommender.jpg',
+    alt: 'Cine Vector dark cinematic movie recommender',
+    githubUrl: 'https://github.com/Aniketsingh-45/movie_recommanding_system',
+    liveUrl: 'https://movie-recommanding-system1.streamlit.app/'
+  },
+  {
+    id: 'fasal-saakshi',
+    group: 'ml',
+    title: 'Fasal Saakshi',
+    subtitle: 'Agri Tech AI · Streamlit Cloud',
+    src: './projects/fasal-saakshi.png',
+    alt: 'Fasal Saakshi localised crop advisory and insurance packet platform',
+    githubUrl: 'https://github.com/Aniketsingh-45/fasal-saakshi',
+    liveUrl: 'https://fasal-saakshi-crop-health.streamlit.app/'
+  }
+];
