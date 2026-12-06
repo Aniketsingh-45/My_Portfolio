@@ -1086,7 +1086,7 @@
             </span>
             <span class="vault-door-meta">
               <span class="vault-door-name">Projects</span>
-              <span class="vault-door-count">6 AI/ML &amp; Engineering Builds</span>
+              <span class="vault-door-count">10 Builds &middot; 2 Folders</span>
             </span>
             <span class="vault-floor-pool" aria-hidden="true"></span>
           </button>
@@ -1657,7 +1657,7 @@
           <span>&larr;</span> Back to Doors
         </button>
         <div class="vault-room-tabs" role="tablist" aria-label="Switch workshop room">
-          <button type="button" class="vault-room-tab cursor-target" data-door="projects">01 Projects <span>6</span></button>
+          <button type="button" class="vault-room-tab cursor-target" data-door="projects">01 Projects <span>10</span></button>
           <button type="button" class="vault-room-tab cursor-target" data-door="websites">02 Websites <span>11</span></button>
           <button type="button" class="vault-room-tab cursor-target" data-door="certificates">03 Certificates <span>19</span></button>
         </div>
@@ -1666,24 +1666,88 @@
       </div>
 
       <div class="vault-popup-scroll" id="vault-popup-scroll" data-lenis-prevent>
-        <!-- WORKSHOP 1: ENGINEERING PROJECTS (Spread Alternating Showcase Rows) -->
+        <!-- WORKSHOP 1: ENGINEERING PROJECTS (Interactive Folders + Alternating Showcase Rows) -->
         <div class="workshop-panel" id="workshop-panel-projects" data-panel="projects">
-          <div class="workshop-panel-head">
-            <span class="sticker-badge sticker-md" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
-                <path d="M9.5 10.5L7 12l2.5 1.5M14.5 10.5L17 12l-2.5 1.5" stroke="#ff9db4" stroke-width="1.5" />
-              </svg>
-            </span>
-            <div>
-              <div class="workshop-kicker">WORKSHOP 01 // AI, ML &amp; ENGINEERING</div>
-              <h3 class="workshop-heading">Flagship Systems &amp; Research Builds</h3>
+          <div class="workshop-panel-head workshop-panel-head-projects">
+            <div class="workshop-panel-head-left">
+              <span class="sticker-badge sticker-md" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5" fill="rgba(255,45,85,0.22)" stroke="#ff2d55" stroke-width="1.6" />
+                  <path d="M9.5 10.5L7 12l2.5 1.5M14.5 10.5L17 12l-2.5 1.5" stroke="#ff9db4" stroke-width="1.5" />
+                </svg>
+              </span>
+              <div>
+                <div class="workshop-kicker">WORKSHOP 01 // INTERACTIVE FOLDERS &amp; ML BUILDS</div>
+                <h3 class="workshop-heading">Flagship Systems &amp; Streamlit Apps</h3>
+              </div>
+            </div>
+            <a href="https://share.streamlit.io/user/aniketsingh-45" target="_blank" rel="noopener noreferrer" class="streamlit-hub-btn cursor-target">
+              Streamlit Cloud Hub &nearr;
+            </a>
+          </div>
+
+          <div class="project-folders-stage" id="project-folders-stage">
+            <div class="project-folders-deck">
+              <div class="project-folder-card" data-folder-key="main" data-active="false">
+                <div class="project-folder-host" id="folder-host-main"></div>
+                <div class="project-folder-meta">
+                  <span class="project-folder-kicker">FOLDER 01 // CORE SYSTEMS</span>
+                  <h4 class="project-folder-title">Main Projects</h4>
+                  <p class="project-folder-desc">ResuSmart ATS, AAPDA-MITRA, FreshGuard AI, Class Map &amp; CleanSaans.</p>
+                  <button type="button" class="project-folder-toggle-btn cursor-target" data-folder-trigger="main">
+                    Open Main Folder &rarr;
+                  </button>
+                </div>
+              </div>
+
+              <div class="project-folder-card" data-folder-key="ml" data-active="false">
+                <div class="project-folder-host" id="folder-host-ml"></div>
+                <div class="project-folder-meta">
+                  <span class="project-folder-kicker">FOLDER 02 // STREAMLIT &amp; ML</span>
+                  <h4 class="project-folder-title">ML &amp; Streamlit</h4>
+                  <p class="project-folder-desc">5 interactive machine learning apps deployed on Streamlit Cloud.</p>
+                  <button type="button" class="project-folder-toggle-btn cursor-target" data-folder-trigger="ml">
+                    Open ML Folder &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="project-group-status" id="project-group-status">
+              <span class="project-group-status-label" id="project-group-status-label">Click either interactive folder above to open it and reveal its projects</span>
+              <div class="project-group-pills" role="group" aria-label="Filter projects by folder">
+                <button type="button" class="project-group-pill cursor-target" data-project-filter="main">Main Projects (5)</button>
+                <button type="button" class="project-group-pill cursor-target" data-project-filter="ml">ML &amp; Streamlit (5)</button>
+                <button type="button" class="project-group-pill cursor-target" data-project-filter="all">Show All (10)</button>
+              </div>
             </div>
           </div>
 
-          <div class="workshop-rows-stack">
+          <section class="flex-showcase-stage" id="projects-flex-stage" data-active="false" aria-label="Interactive projects lens carousel">
+            <div class="flex-stage-bar">
+              <div class="flex-stage-meta">
+                <span class="flex-stage-kicker">WEBGL2 FLEX CAROUSEL // DRAG, SCROLL OR CLICK TO ZOOM</span>
+                <div class="flex-stage-presets" role="group" aria-label="Projects carousel lens preset">
+                  <button type="button" class="flex-preset-btn active cursor-target" data-carousel-target="projects" data-flex-preset="liquid">Liquid</button>
+                  <button type="button" class="flex-preset-btn cursor-target" data-carousel-target="projects" data-flex-preset="ribbon">Ribbon</button>
+                  <button type="button" class="flex-preset-btn cursor-target" data-carousel-target="projects" data-flex-preset="vortex">Vortex</button>
+                  <button type="button" class="flex-preset-btn cursor-target" data-carousel-target="projects" data-flex-preset="arch">Arch</button>
+                </div>
+              </div>
+              <div class="flex-stage-actions">
+                <button type="button" class="flex-nav-btn cursor-target" id="projects-flex-prev" aria-label="Previous project">&larr;</button>
+                <button type="button" class="flex-nav-btn cursor-target" id="projects-flex-next" aria-label="Next project">&rarr;</button>
+                <a href="#" target="_blank" rel="noopener noreferrer" class="flex-action-btn flex-action-live" id="projects-flex-live" hidden>Live App &nearr;</a>
+                <a href="#" target="_blank" rel="noopener noreferrer" class="flex-action-btn" id="projects-flex-github">GitHub &nearr;</a>
+                <button type="button" class="flex-action-btn cursor-target" id="projects-flex-jump">Card Details &darr;</button>
+              </div>
+            </div>
+            <div class="flex-carousel-viewport flex-carousel-viewport-projects" id="projects-flex-carousel-host"></div>
+          </section>
+
+          <div class="workshop-rows-stack" id="workshop-projects-list" data-active-group="none">
             <!-- 01: ResuSmart -->
-            <article class="project-card workshop-row">
+            <article class="project-card workshop-row" data-project-group="main" data-project-id="resusmart" data-hidden-group="true">
               <div class="project-img-wrapper">
                 <div class="project-media-slider">
                   <picture>
@@ -1708,8 +1772,10 @@
               <div class="project-info">
                 <div class="project-header">
                   <h3 class="project-name">ResuSmart</h3>
-                  <a href="https://github.com/Aniketsingh-45/resusmart-ats-resume-builder" target="_blank" rel="noopener noreferrer"
-                    class="project-link-btn">GitHub &nearr;</a>
+                  <div class="project-header-actions">
+                    <a href="https://github.com/Aniketsingh-45/resusmart-ats-resume-builder" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
                 </div>
                 <p class="project-blurb">ATS-friendly resume builder engineered for real recruiter scoring.</p>
                 <p class="project-desc">AI-powered web application designed to help candidates build Applicant Tracking System (ATS)-friendly resumes, analyze job descriptions with NLP, and maximize interview shortlisting.</p>
@@ -1718,7 +1784,7 @@
             </article>
 
             <!-- 02: AAPDA-MITRA -->
-            <article class="project-card workshop-row">
+            <article class="project-card workshop-row" data-project-group="main" data-project-id="aapda-mitra" data-hidden-group="true">
               <div class="project-img-wrapper">
                 <div class="project-media-slider">
                   <picture>
@@ -1734,8 +1800,10 @@
               <div class="project-info">
                 <div class="project-header">
                   <h3 class="project-name">AAPDA-MITRA</h3>
-                  <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
-                    class="project-link-btn">GitHub &nearr;</a>
+                  <div class="project-header-actions">
+                    <a href="https://github.com/Aniketsingh-45" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
                 </div>
                 <p class="project-blurb">Bihar floods predicted before they happen &mdash; 87% accuracy.</p>
                 <p class="project-desc">AI flood prediction dashboard built at CDAC Patna for 5 high-risk districts in Bihar using an LSTM + Random Forest ensemble with real-time alerts.</p>
@@ -1744,13 +1812,10 @@
             </article>
 
             <!-- 03: FreshGuard — AI Fact Verification -->
-            <article class="project-card workshop-row">
+            <article class="project-card workshop-row" data-project-group="main" data-project-id="freshguard" data-hidden-group="true">
               <div class="project-img-wrapper">
-                <div class="project-visual-cover cover-freshguard">
-                  <div class="cover-glow"></div>
-                  <span class="cover-badge">LLM VERIFICATION</span>
-                  <h4>FRESHGUARD</h4>
-                  <p>Live Search &middot; Freshness Score</p>
+                <div class="project-media-slider">
+                  <img src="./projects/freshguard.png" alt="FreshGuard AI fact verification dashboard" class="slide-item active" loading="lazy" decoding="async" />
                 </div>
                 <div class="project-overlay">
                   <h3 class="overlay-title">FreshGuard AI</h3>
@@ -1760,8 +1825,10 @@
               <div class="project-info">
                 <div class="project-header">
                   <h3 class="project-name">FreshGuard AI</h3>
-                  <a href="https://github.com/Aniketsingh-45/FreshGuard" target="_blank" rel="noopener noreferrer"
-                    class="project-link-btn">GitHub &nearr;</a>
+                  <div class="project-header-actions">
+                    <a href="https://github.com/Aniketsingh-45/FreshGuard" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
                 </div>
                 <p class="project-blurb">Catching stale or hallucinated LLM claims in real time.</p>
                 <p class="project-desc">AI verification system detecting outdated or inaccurate information in LLM responses via real-time web search, evidence-based reasoning, and automated freshness scoring.</p>
@@ -1769,40 +1836,11 @@
               </div>
             </article>
 
-            <!-- 04: End-to-End Life Expectancy Pipeline -->
-            <article class="project-card workshop-row">
+            <!-- 04: Class Map — AI-Powered FLN -->
+            <article class="project-card workshop-row" data-project-group="main" data-project-id="class-map" data-hidden-group="true">
               <div class="project-img-wrapper">
-                <div class="project-visual-cover cover-ml-pipeline">
-                  <div class="cover-glow"></div>
-                  <span class="cover-badge">ML PIPELINE</span>
-                  <h4>XGBOOST + SHAP</h4>
-                  <p>FastAPI &rarr; Docker &rarr; Streamlit</p>
-                </div>
-                <div class="project-overlay">
-                  <h3 class="overlay-title">Life Expectancy AI</h3>
-                  <div class="project-tags"><span>Python</span><span>XGBoost</span><span>SHAP</span><span>FastAPI</span><span>Docker</span></div>
-                </div>
-              </div>
-              <div class="project-info">
-                <div class="project-header">
-                  <h3 class="project-name">Life Expectancy Pipeline</h3>
-                  <a href="https://github.com/Aniketsingh-45/Life-expectancy-" target="_blank" rel="noopener noreferrer"
-                    class="project-link-btn">GitHub &nearr;</a>
-                </div>
-                <p class="project-blurb">Explainable containerized ML deployed on FastAPI + Streamlit.</p>
-                <p class="project-desc">End-to-end containerized machine learning pipeline pairing XGBoost regression with SHAP feature explainability, served over FastAPI and an interactive Streamlit dashboard.</p>
-                <p class="project-learnings">Python &middot; XGBoost &middot; SHAP &middot; FastAPI &middot; Docker</p>
-              </div>
-            </article>
-
-            <!-- 05: Class Map — AI-Powered FLN -->
-            <article class="project-card workshop-row">
-              <div class="project-img-wrapper">
-                <div class="project-visual-cover cover-class-map">
-                  <div class="cover-glow"></div>
-                  <span class="cover-badge">EDTECH AI</span>
-                  <h4>CLASS MAP</h4>
-                  <p>Speech + Slate OCR &rarr; Learning Plans</p>
+                <div class="project-media-slider">
+                  <img src="./projects/class-map.jpg" alt="Class Map FLN AI teacher dashboard" class="slide-item active" loading="lazy" decoding="async" />
                 </div>
                 <div class="project-overlay">
                   <h3 class="overlay-title">Class Map FLN</h3>
@@ -1812,8 +1850,10 @@
               <div class="project-info">
                 <div class="project-header">
                   <h3 class="project-name">Class Map &mdash; FLN AI</h3>
-                  <a href="https://github.com/Aniketsingh-45/class-map" target="_blank" rel="noopener noreferrer"
-                    class="project-link-btn">GitHub &nearr;</a>
+                  <div class="project-header-actions">
+                    <a href="https://github.com/Aniketsingh-45/class-map" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
                 </div>
                 <p class="project-blurb">Multimodal Hindi reading &amp; math diagnostics for teachers.</p>
                 <p class="project-desc">AI-powered educational platform assessing children&apos;s Hindi reading and mathematics using speech recognition and handwritten slate analysis to identify learning gaps and generate personalized plans.</p>
@@ -1821,29 +1861,165 @@
               </div>
             </article>
 
-            <!-- 06: WhatsApp Chat Analyzer -->
-            <article class="project-card workshop-row">
+            <!-- 05: CleanSaans -->
+            <article class="project-card workshop-row" data-project-group="main" data-project-id="cleansaans" data-hidden-group="true">
               <div class="project-img-wrapper">
-                <div class="project-visual-cover cover-chat-viz">
-                  <div class="cover-glow"></div>
-                  <span class="cover-badge">DATA ANALYTICS</span>
-                  <h4>CHAT INSIGHTS</h4>
-                  <p>Pandas &middot; NumPy &middot; Visuals</p>
+                <div class="project-media-slider">
+                  <img src="./projects/cleansaans.jpg" alt="CleanSaans PM2.5 winter smog monitoring app" class="slide-item active" loading="lazy" decoding="async" />
                 </div>
                 <div class="project-overlay">
-                  <h3 class="overlay-title">WhatsApp Analyzer</h3>
-                  <div class="project-tags"><span>Python</span><span>Pandas</span><span>NumPy</span><span>Streamlit</span></div>
+                  <h3 class="overlay-title">CleanSaans</h3>
+                  <div class="project-tags"><span>Next.js</span><span>React 19</span><span>TypeScript</span><span>Tailwind v4</span></div>
                 </div>
               </div>
               <div class="project-info">
                 <div class="project-header">
-                  <h3 class="project-name">WhatsApp Chat Analyzer</h3>
-                  <a href="https://github.com/Aniketsingh-45/whatsapp_chat_analysis" target="_blank" rel="noopener noreferrer"
-                    class="project-link-btn">GitHub &nearr;</a>
+                  <h3 class="project-name">CleanSaans</h3>
+                  <div class="project-header-actions">
+                    <a href="https://clean-saans.vercel.app/" target="_blank" rel="noopener noreferrer"
+                      class="project-live-btn">Live App &nearr;</a>
+                    <a href="https://github.com/Aniketsingh-45/CleanSaans" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
                 </div>
-                <p class="project-blurb">Deep conversation metrics, activity heatmaps &amp; emoji telemetry.</p>
-                <p class="project-desc">Python analytics engine extracting conversation patterns, active user timelines, word-cloud frequencies, and emoji breakdowns through interactive Streamlit visualizations.</p>
-                <p class="project-learnings">Python &middot; Pandas &middot; NumPy &middot; Data Visualization</p>
+                <p class="project-blurb">Privacy-focused winter smog &amp; PM2.5 assistant for Indian families.</p>
+                <p class="project-desc">Mobile-first progressive web application (&ldquo;Saaf saans, sabke saath.&rdquo;) built with Next.js, React, and TypeScript to help households take low-cost, practical daily action against hazardous winter smog and PM2.5 exposure.</p>
+                <p class="project-learnings">Next.js 16 &middot; TypeScript &middot; Tailwind v4 &middot; PWA Accessibility</p>
+              </div>
+            </article>
+
+            <!-- 06: WhatsApp Chat Analysis (ML + Streamlit) -->
+            <article class="project-card workshop-row" data-project-group="ml" data-project-id="whatsapp-analyzer" data-hidden-group="true">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <img src="./projects/whatsapp-analyzer.png" alt="ChatScape WhatsApp analytics Streamlit interface" class="slide-item active" loading="lazy" decoding="async" />
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">WhatsApp Analysis</h3>
+                  <div class="project-tags"><span>Python</span><span>Streamlit</span><span>Pandas</span><span>NLP</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">WhatsApp Chat Analysis</h3>
+                  <div class="project-header-actions">
+                    <a href="https://chatscape-chat-analysis.streamlit.app/" target="_blank" rel="noopener noreferrer"
+                      class="project-live-btn">Live App &nearr;</a>
+                    <a href="https://github.com/Aniketsingh-45/whatsapp_chat_analysis" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
+                </div>
+                <p class="project-blurb">Turn raw exported .txt WhatsApp chats into interactive telemetry.</p>
+                <p class="project-desc">Interactive web dashboard built with Streamlit and Pandas transforming raw .txt chat logs into visual metrics, activity timelines, sentiment and politeness analysis, word counts, and readable conversation histories.</p>
+                <p class="project-learnings">Streamlit &middot; Pandas &middot; Sentiment Analysis &middot; Data Visualization</p>
+              </div>
+            </article>
+
+            <!-- 06: Song Recommending System (ML + Streamlit) -->
+            <article class="project-card workshop-row" data-project-group="ml" data-project-id="song-recommender" data-hidden-group="true">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <img src="./projects/song-recommender.jpg" alt="VibeSync song recommendation engine interface" class="slide-item active" loading="lazy" decoding="async" />
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">Song Recommender</h3>
+                  <div class="project-tags"><span>Scikit-Learn</span><span>FastAPI</span><span>Streamlit</span><span>ML</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">Song Recommending System</h3>
+                  <div class="project-header-actions">
+                    <a href="https://vibe-sync-pro.streamlit.app/" target="_blank" rel="noopener noreferrer"
+                      class="project-live-btn">Live App &nearr;</a>
+                    <a href="https://github.com/Aniketsingh-45/song_recommanding_system" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
+                </div>
+                <p class="project-blurb">Audio feature similarity engine in a Spotify-inspired Streamlit UI.</p>
+                <p class="project-desc">AI-driven music recommendation engine built with Scikit-Learn Cosine Similarity, FastAPI, and a Spotify-inspired Streamlit interface that discovers acoustically matching tracks.</p>
+                <p class="project-learnings">Cosine Similarity &middot; FastAPI &middot; Scikit-Learn &middot; Streamlit</p>
+              </div>
+            </article>
+
+            <!-- 07: Life Expectancy Prediction (ML + Streamlit) -->
+            <article class="project-card workshop-row" data-project-group="ml" data-project-id="life-expectancy" data-hidden-group="true">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <img src="./projects/life-expectancy.png" alt="Life Expectancy Explorer Streamlit ML dashboard" class="slide-item active" loading="lazy" decoding="async" />
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">Life Expectancy AI</h3>
+                  <div class="project-tags"><span>Python</span><span>Scikit-Learn</span><span>Plotly</span><span>Streamlit</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">Life Expectancy Pipeline</h3>
+                  <div class="project-header-actions">
+                    <a href="https://life-expectancy-1.streamlit.app/" target="_blank" rel="noopener noreferrer"
+                      class="project-live-btn">Live App &nearr;</a>
+                    <a href="https://github.com/Aniketsingh-45/Life-expectancy-" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
+                </div>
+                <p class="project-blurb">Population health predictor powered by SHAP, Plotly &amp; Streamlit.</p>
+                <p class="project-desc">Interactive machine learning web application built with Streamlit, Pandas, Plotly, and scikit-learn that predicts a country&apos;s population life expectancy across health, demographic, and socioeconomic indicators.</p>
+                <p class="project-learnings">Scikit-Learn &middot; XGBoost &middot; Plotly &middot; SHAP Explainability</p>
+              </div>
+            </article>
+
+            <!-- 08: Movie Recommending System (ML + Streamlit) -->
+            <article class="project-card workshop-row" data-project-group="ml" data-project-id="movie-recommender" data-hidden-group="true">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <img src="./projects/movie-recommender.jpg" alt="CineMatch movie recommendation engine interface" class="slide-item active" loading="lazy" decoding="async" />
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">Movie Recommender</h3>
+                  <div class="project-tags"><span>NLP Vectors</span><span>Python</span><span>Streamlit</span><span>TMDB</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">Movie Recommending System</h3>
+                  <div class="project-header-actions">
+                    <a href="https://movie-recommanding-system1.streamlit.app/" target="_blank" rel="noopener noreferrer"
+                      class="project-live-btn">Live App &nearr;</a>
+                    <a href="https://github.com/Aniketsingh-45/movie_recommanding_system" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
+                </div>
+                <p class="project-blurb">Dark cinematic recommender with vector-space NLP &amp; live posters.</p>
+                <p class="project-desc">Intelligent content-based movie recommendation engine featuring a dark cinematic interface, real-time poster retrieval, interactive similarity analytics, and vector space NLP filtering.</p>
+                <p class="project-learnings">Vector Space NLP &middot; Similarity Scoring &middot; Streamlit UI</p>
+              </div>
+            </article>
+
+            <!-- 09: Fasal Saakshi (ML + Streamlit) -->
+            <article class="project-card workshop-row" data-project-group="ml" data-project-id="fasal-saakshi" data-hidden-group="true">
+              <div class="project-img-wrapper">
+                <div class="project-media-slider">
+                  <img src="./projects/fasal-saakshi.png" alt="Fasal Saakshi crop advisory Streamlit interface" class="slide-item active" loading="lazy" decoding="async" />
+                </div>
+                <div class="project-overlay">
+                  <h3 class="overlay-title">Fasal Saakshi</h3>
+                  <div class="project-tags"><span>Agri AI</span><span>Python</span><span>Streamlit</span><span>Risk ML</span></div>
+                </div>
+              </div>
+              <div class="project-info">
+                <div class="project-header">
+                  <h3 class="project-name">Fasal Saakshi</h3>
+                  <div class="project-header-actions">
+                    <a href="https://fasal-saakshi-crop-health.streamlit.app/" target="_blank" rel="noopener noreferrer"
+                      class="project-live-btn">Live App &nearr;</a>
+                    <a href="https://github.com/Aniketsingh-45/fasal-saakshi" target="_blank" rel="noopener noreferrer"
+                      class="project-link-btn">GitHub &nearr;</a>
+                  </div>
+                </div>
+                <p class="project-blurb">Localised crop health advisory &amp; insurance claim evidence packet.</p>
+                <p class="project-desc">AI-powered, localised crop advisory platform for small farmers pairing actionable field risk insights with an automated loss-evidence packet for insurance claims.</p>
+                <p class="project-learnings">Applied ML &middot; Agritech Advisory &middot; Streamlit Cloud</p>
               </div>
             </article>
           </div>
@@ -1864,6 +2040,28 @@
               <h3 class="workshop-heading">Interactive Web Portals &amp; Production Sites</h3>
             </div>
           </div>
+
+          <section class="flex-showcase-stage" id="websites-flex-stage" data-active="true" aria-label="Interactive websites lens carousel">
+            <div class="flex-stage-bar">
+              <div class="flex-stage-meta">
+                <span class="flex-stage-kicker">WEBGL2 FLEX CAROUSEL // DRAG, SCROLL OR CLICK CENTER CARD FOR INFO</span>
+                <div class="flex-stage-presets" role="group" aria-label="Websites carousel lens preset">
+                  <button type="button" class="flex-preset-btn active cursor-target" data-carousel-target="websites" data-flex-preset="liquid">Liquid</button>
+                  <button type="button" class="flex-preset-btn cursor-target" data-carousel-target="websites" data-flex-preset="ribbon">Ribbon</button>
+                  <button type="button" class="flex-preset-btn cursor-target" data-carousel-target="websites" data-flex-preset="vortex">Vortex</button>
+                  <button type="button" class="flex-preset-btn cursor-target" data-carousel-target="websites" data-flex-preset="arch">Arch</button>
+                </div>
+              </div>
+              <div class="flex-stage-actions">
+                <button type="button" class="flex-nav-btn cursor-target" id="websites-flex-prev" aria-label="Previous website">&larr;</button>
+                <button type="button" class="flex-nav-btn cursor-target" id="websites-flex-next" aria-label="Next website">&rarr;</button>
+                <button type="button" class="flex-action-btn cursor-target" id="websites-flex-inspect">View Info</button>
+                <a href="https://subhrkbuzz.com" target="_blank" rel="noopener noreferrer" class="flex-action-btn flex-action-live" id="websites-flex-visit">Visit Live &nearr;</a>
+              </div>
+            </div>
+            <div class="flex-carousel-viewport flex-carousel-viewport-websites" id="websites-flex-carousel-host"></div>
+          </section>
+
           <div class="websites-vault-grid" id="websites-vault-grid"></div>
         </div>
 
@@ -1933,6 +2131,7 @@
       <button id="modal-next" class="modal-nav-btn cursor-target">&rarr;</button>
     </div>
     <div class="modal-info" data-lenis-prevent>
+      <div id="modal-site-meta" class="modal-site-meta" hidden></div>
       <div class="modal-header">
         <h3 id="modal-title"></h3>
         <a href="#" id="modal-link" target="_blank" class="project-link-btn cursor-target">GitHub &nearr;</a>
