@@ -11,7 +11,15 @@ import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Matter from 'matter-js';
 import RippleSlider from './RippleSlider.js';
-import { CERT_DATA, WEBSITE_SHOWCASE_DATA } from './vaultData.js';
+import { mountFolder } from './Folder.js';
+import { mountFlexCarousel, buildPosterDataUrl } from './FlexCarousel.js';
+import {
+  CERT_DATA,
+  WEBSITE_SHOWCASE_DATA,
+  MAIN_PROJECTS_FOLDER_ITEMS,
+  ML_PROJECTS_FOLDER_ITEMS,
+  PROJECT_SHOWCASE_DATA
+} from './vaultData.js';
 
 // Helper: observe visibility to run callbacks only while section is on screen
 function observeVisibility(el, onEnter, onLeave) {
@@ -578,8 +586,180 @@ export function initProjectsVault(lenisInstance) {
   const roomTabs = Array.from(portalOverlay.querySelectorAll('.vault-room-tab'));
   const roomPanels = Array.from(portalOverlay.querySelectorAll('.workshop-panel'));
 
-  // Helper to open existing #project-modal lightbox cleanly for websites
-  const openLightboxModal = ({ title, linkUrl, linkLabel, tags = [], blurb = '', desc = '', mediaHtml = '' }) => {
+  // Workshop 01 Interactive React Bits <Folder /> State & Hosts
+  const projectsPanel = document.getElementById('workshop-panel-projects');
+  const projectsListStack = document.getElementById('workshop-projects-list');
+  const folderHostMain = document.getElementById('folder-host-main');
+  const folderHostMl = document.getElementById('folder-host-ml');
+  const projectGroupStatusLabel = document.getElementById('project-group-status-label');
+  const projectFolderCards = Array.from(portalOverlay.querySelectorAll('.project-folder-card'));
+  const projectGroupPills = Array.from(portalOverlay.querySelectorAll('.project-group-pill'));
+
+  let activeProjectGroup = 'none';
+  let mainFolderCtrl = null;
+  let mlFolderCtrl = null;
+
+  // Shared FlexCarousel stages (Projects & Websites WebGL2 liquid lens showcase)
+  const projectsFlexStage = document.getElementById('projects-flex-stage');
+  const projectsFlexHost = document.getElementById('projects-flex-carousel-host');
+  const projectsFlexPrev = document.getElementById('projects-flex-prev');
+  const projectsFlexNext = document.getElementById('projects-flex-next');
+  const projectsFlexLive = document.getElementById('projects-flex-live');
+  const projectsFlexGithub = document.getElementById('projects-flex-github');
+  const projectsFlexJump = document.getElementById('projects-flex-jump');
+
+  const websitesFlexHost = document.getElementById('websites-flex-carousel-host');
+  const websitesFlexPrev = document.getElementById('websites-flex-prev');
+  const websitesFlexNext = document.getElementById('websites-flex-next');
+  const websitesFlexInspect = document.getElementById('websites-flex-inspect');
+  const websitesFlexVisit = document.getElementById('websites-flex-visit');
+
+  let projectsFlexCtrl = null;
+  let websitesFlexCtrl = null;
+  let cachedProjectItems = null;
+  let cachedWebsiteItems = null;
+
+  const resolveProjectCarouselItems = (group = 'all') => {
+    if (!cachedProjectItems) {
+      cachedProjectItems = PROJECT_SHOWCASE_DATA.map((item) => ({
+        ...item,
+        src: item.src || buildPosterDataUrl(item.poster)
+      }));
+    }
+    if (group === 'main' || group === 'ml') {
+      return cachedProjectItems.filter((item) => item.group === group);
+    }
+    return cachedProjectItems;
+  };
+
+  const resolveWebsiteCarouselItems = () => {
+    if (!cachedWebsiteItems) {
+      cachedWebsiteItems = WEBSITE_SHOWCASE_DATA.map((site) => ({
+        ...site,
+        subtitle: `${site.badge} · ${site.domain}`,
+        alt: `${site.title} — ${site.blurb}`,
+        src:
+          site.screenshot ||
+          buildPosterDataUrl({
+            badge: site.badge,
+            headline: site.title,
+            subline: site.domain,
+            bgStops: ['#1b0316', '#4d0723', '#0a010d'],
+            accent: site.accent || '#ff2d55',
+            motif: 'eq'
+          })
+      }));
+    }
+    return cachedWebsiteItems;
+  };
+
+  const syncProjectsFlexActions = (item) => {
+    if (projectsFlexGithub) {
+      if (item?.githubUrl) {
+        projectsFlexGithub.href = item.githubUrl;
+        projectsFlexGithub.hidden = false;
+      } else {
+        projectsFlexGithub.hidden = true;
+      }
+    }
+    if (projectsFlexLive) {
+      if (item?.liveUrl) {
+        projectsFlexLive.href = item.liveUrl;
+        projectsFlexLive.hidden = false;
+      } else {
+        projectsFlexLive.removeAttribute('href');
+        projectsFlexLive.hidden = true;
+      }
+    }
+  };
+
+  const syncWebsitesFlexActions = (site) => {
+    if (websitesFlexVisit && site?.url) {
+      websitesFlexVisit.href = site.url;
+    }
+  };
+
+  const updatePopupLayoutAfterFilter = () => {
+    requestAnimationFrame(() => {
+      syncPopupScrollProgress?.();
+    });
+  };
+
+  const focusProjectCard = (projectId) => {
+    if (!projectsPanel || !projectId) return;
+    const card = projectsPanel.querySelector(`.workshop-row[data-project-id="${projectId}"]`);
+    if (!card || card.dataset.hiddenGroup === 'true') return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.remove('folder-spotlight');
+    void card.offsetWidth;
+    card.classList.add('folder-spotlight');
+    window.setTimeout(() => card.classList.remove('folder-spotlight'), 1700);
+  };
+
+  const animateVisibleProjectRows = () => {
+    if (!projectsPanel) return;
+    const visibleRows = Array.from(projectsPanel.querySelectorAll('.workshop-row:not([data-hidden-group="true"])'));
+    if (!visibleRows.length) return;
+    gsap.fromTo(
+      visibleRows,
+      { opacity: 0, y: 24, scale: 0.96 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.44,
+        stagger: 0.06,
+        ease: 'power3.out',
+        clearProps: 'transform'
+      }
+    );
+  };
+
+  const syncProjectGroupUI = (nextGroup) => {
+    projectFolderCards.forEach((card) => {
+      const key = card.dataset.folderKey;
+      const isSelected = nextGroup === 'all' || nextGroup === key;
+      card.dataset.active = isSelected ? 'true' : 'false';
+      const btn = card.querySelector('.project-folder-toggle-btn');
+      if (btn) {
+        btn.textContent = isSelected
+          ? `Opened \u00B7 ${key === 'main' ? 'Main Folder' : 'ML Folder'}`
+          : `Open ${key === 'main' ? 'Main' : 'ML'} Folder \u2192`;
+      }
+    });
+
+    projectGroupPills.forEach((pill) => {
+      pill.classList.toggle('active', pill.dataset.projectFilter === nextGroup);
+    });
+
+    if (projectGroupStatusLabel) {
+      if (nextGroup === 'main') {
+        projectGroupStatusLabel.textContent = 'Folder Open: Main Projects (5) \u2014 click any folder page to jump to its card';
+      } else if (nextGroup === 'ml') {
+        projectGroupStatusLabel.textContent = 'Folder Open: ML & Streamlit (5) \u2014 live Streamlit Cloud apps & repos below';
+      } else if (nextGroup === 'all') {
+        projectGroupStatusLabel.textContent = 'Showing All Projects (10) \u2014 both folders unpacked';
+      } else {
+        projectGroupStatusLabel.textContent = 'Click either interactive folder above to open it and reveal its projects';
+      }
+    }
+  };
+
+  // Helper to open existing #project-modal cleanly (splitLayout renders framed image alongside full info)
+  const openLightboxModal = ({
+    title,
+    linkUrl,
+    linkLabel,
+    tags = [],
+    blurb = '',
+    desc = '',
+    mediaHtml = '',
+    infoOnly = false,
+    splitLayout = false,
+    metaBadge = '',
+    metaDomain = '',
+    metaLogo = ''
+  }) => {
     const backdrop = document.getElementById('project-modal-backdrop');
     const modal = document.getElementById('project-modal');
     if (!backdrop || !modal) return;
@@ -590,13 +770,34 @@ export function initProjectsVault(lenisInstance) {
     const modalBlurb = document.getElementById('modal-blurb');
     const modalDesc = document.getElementById('modal-desc');
     const modalSlider = document.getElementById('modal-slider');
+    const modalSiteMeta = document.getElementById('modal-site-meta');
     const prevBtn = document.getElementById('modal-prev');
     const nextBtn = document.getElementById('modal-next');
+
+    modal.classList.toggle('modal-info-only', Boolean(infoOnly));
+    modal.classList.toggle('modal-website-split', Boolean(splitLayout));
+
+    if (modalSiteMeta) {
+      if ((infoOnly || splitLayout) && (metaBadge || metaDomain)) {
+        modalSiteMeta.hidden = false;
+        modalSiteMeta.innerHTML = `
+          ${metaLogo ? `<img src="${metaLogo}" alt="" class="modal-site-logo" />` : ''}
+          <div class="modal-site-meta-text">
+            ${metaBadge ? `<span class="modal-site-badge">${metaBadge}</span>` : ''}
+            ${metaDomain ? `<span class="modal-site-domain">${metaDomain}</span>` : ''}
+          </div>
+        `;
+      } else {
+        modalSiteMeta.hidden = true;
+        modalSiteMeta.innerHTML = '';
+      }
+    }
 
     if (modalTitle) modalTitle.textContent = title;
     if (modalLink) {
       if (linkUrl) {
         modalLink.href = linkUrl;
+        modalLink.rel = 'noopener noreferrer';
         modalLink.textContent = linkLabel || 'Open \u2197';
         modalLink.style.display = 'inline-flex';
       } else {
@@ -606,13 +807,43 @@ export function initProjectsVault(lenisInstance) {
     if (modalTags) modalTags.innerHTML = tags.map((t) => `<span>${t}</span>`).join('');
     if (modalBlurb) modalBlurb.textContent = blurb;
     if (modalDesc) modalDesc.textContent = desc;
-    if (modalSlider) modalSlider.innerHTML = mediaHtml;
+    if (modalSlider) modalSlider.innerHTML = infoOnly ? '' : mediaHtml;
     if (prevBtn) prevBtn.style.display = 'none';
     if (nextBtn) nextBtn.style.display = 'none';
 
     backdrop.classList.add('active');
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
+  };
+
+  const openWebsiteInfoModal = (site) => {
+    if (!site) return;
+    const modalMediaHtml = site.screenshot
+      ? `<img src="${site.screenshot}" alt="${site.title} live website screenshot" class="slide-item active" />`
+      : `
+        <div class="project-visual-cover cover-sur-vibe active">
+          <div class="cover-glow"></div>
+          <div class="cover-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          ${site.logo ? `<img src="${site.logo}" alt="${site.title} logo" style="width: 56px; height: 56px; border-radius: 12px; margin-bottom: 12px; object-fit: contain; position: relative; z-index: 1;" />` : ''}
+          <span class="cover-badge">${site.badge}</span>
+          <h4>${site.title.toUpperCase()}</h4>
+          <p>${site.domain}</p>
+        </div>
+      `;
+    openLightboxModal({
+      title: site.title,
+      linkUrl: site.url,
+      linkLabel: 'Visit Live \u2197',
+      tags: site.tags || [],
+      blurb: site.blurb || '',
+      desc: site.description || '',
+      mediaHtml: modalMediaHtml,
+      infoOnly: false,
+      splitLayout: true,
+      metaBadge: site.badge || 'LIVE WEBSITE',
+      metaDomain: site.domain || '',
+      metaLogo: site.logo || ''
+    });
   };
 
   // Populate Door 2: Showcase Websites (11 Live Portals with Screenshots & Extracted Brand Logos)
@@ -623,7 +854,7 @@ export function initProjectsVault(lenisInstance) {
           <div class="website-shot-frame">
             <img src="${site.screenshot}" alt="${site.title} website preview" class="website-shot-img" loading="lazy" decoding="async" />
             <div class="website-shot-vignette" aria-hidden="true"></div>
-            <span class="website-shot-hint">Inspect Preview &nearr;</span>
+            <span class="website-shot-hint">View Info &nearr;</span>
           </div>
         `
         : `
@@ -675,28 +906,27 @@ export function initProjectsVault(lenisInstance) {
       const card = e.target.closest('.website-vault-card');
       if (!card) return;
       const site = WEBSITE_SHOWCASE_DATA.find((s) => s.id === card.dataset.siteId);
-      if (!site) return;
-      const modalMediaHtml = site.screenshot
-        ? `<img src="${site.screenshot}" alt="${site.title} live website screenshot" class="slide-item active" />`
-        : `
-          <div class="project-visual-cover active" style="background: radial-gradient(circle at 22% 24%, rgba(255,45,85,0.28), rgba(14,3,16,0.96) 72%);">
-            <div class="cover-glow"></div>
-            <img src="${site.logo}" alt="${site.title} logo" style="width: 56px; height: 56px; border-radius: 12px; margin-bottom: 14px; object-fit: contain;" />
-            <span class="cover-badge">${site.badge}</span>
-            <h4>${site.title.toUpperCase()}</h4>
-            <p>${site.domain}</p>
-          </div>
-        `;
-      openLightboxModal({
-        title: site.title,
-        linkUrl: site.url,
-        linkLabel: 'Visit Live \u2197',
-        tags: site.tags,
-        blurb: site.blurb,
-        desc: site.description,
-        mediaHtml: modalMediaHtml
-      });
+      openWebsiteInfoModal(site);
     });
+  }
+
+  if (websitesFlexHost) {
+    const websiteItems = resolveWebsiteCarouselItems();
+    websitesFlexCtrl = mountFlexCarousel(websitesFlexHost, {
+      items: websiteItems,
+      preset: 'liquid',
+      intro: 'rise',
+      cardHeight: 0.56,
+      gap: 16,
+      radius: 14,
+      squeeze: 0.22,
+      focusOnClick: false,
+      captions: true,
+      ariaLabel: 'Live websites lens carousel showcase',
+      onChange: (_, site) => syncWebsitesFlexActions(site),
+      onSelect: (_, site) => openWebsiteInfoModal(site)
+    });
+    syncWebsitesFlexActions(websiteItems[0]);
   }
 
   // Door 3: Exact Original WebGL RippleSlider Effect (lazy-init inside open popup so WebGL gets exact dims)
@@ -862,11 +1092,16 @@ export function initProjectsVault(lenisInstance) {
       popupRowObserver = null;
     }
     if (!popupScroll) return;
-    const selector = doorKey === 'projects' ? '.workshop-row' : doorKey === 'websites' ? '.website-vault-card' : null;
+    const selector = doorKey === 'projects'
+      ? '.workshop-row:not([data-hidden-group="true"])'
+      : doorKey === 'websites'
+        ? '.website-vault-card'
+        : null;
     if (!selector) return;
     const panel = portalOverlay.querySelector(`[data-panel="${doorKey}"]`);
     if (!panel) return;
     const items = Array.from(panel.querySelectorAll(selector));
+    if (!items.length) return;
     popupRowObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -883,6 +1118,188 @@ export function initProjectsVault(lenisInstance) {
       popupRowObserver.observe(item);
     });
   };
+
+  function selectProjectGroup(nextGroup, { syncFolders = true, animateRows = true } = {}) {
+    activeProjectGroup = nextGroup || 'none';
+    if (projectsListStack) {
+      projectsListStack.dataset.activeGroup = activeProjectGroup;
+    }
+    if (projectsPanel) {
+      projectsPanel.querySelectorAll('.workshop-row').forEach((row) => {
+        const group = row.dataset.projectGroup;
+        const hidden = activeProjectGroup === 'none' || (activeProjectGroup !== 'all' && group !== activeProjectGroup);
+        row.dataset.hiddenGroup = hidden ? 'true' : 'false';
+      });
+    }
+
+    syncProjectGroupUI(activeProjectGroup);
+
+    if (syncFolders) {
+      if (activeProjectGroup === 'main') {
+        mainFolderCtrl?.setOpen(true, false);
+        mlFolderCtrl?.setOpen(false, false);
+      } else if (activeProjectGroup === 'ml') {
+        mlFolderCtrl?.setOpen(true, false);
+        mainFolderCtrl?.setOpen(false, false);
+      } else if (activeProjectGroup === 'all') {
+        mainFolderCtrl?.setOpen(true, false);
+        mlFolderCtrl?.setOpen(true, false);
+      } else {
+        mainFolderCtrl?.setOpen(false, false);
+        mlFolderCtrl?.setOpen(false, false);
+      }
+    }
+
+    setupPopupScrollReveals('projects');
+    if (projectsFlexStage) {
+      const hasActive = activeProjectGroup !== 'none';
+      projectsFlexStage.dataset.active = hasActive ? 'true' : 'false';
+      if (hasActive && projectsFlexCtrl) {
+        const subset = resolveProjectCarouselItems(activeProjectGroup);
+        projectsFlexCtrl.setItems(subset, { resetIntro: true });
+        syncProjectsFlexActions(subset[0]);
+        requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
+      }
+    }
+    if (animateRows && activeProjectGroup !== 'none') {
+      animateVisibleProjectRows();
+    }
+    updatePopupLayoutAfterFilter();
+  }
+
+  if (projectsFlexHost) {
+    const initialProjects = resolveProjectCarouselItems('all');
+    projectsFlexCtrl = mountFlexCarousel(projectsFlexHost, {
+      items: initialProjects,
+      preset: 'liquid',
+      intro: 'rise',
+      cardHeight: 0.54,
+      gap: 16,
+      radius: 14,
+      squeeze: 0.22,
+      focusOnClick: true,
+      captions: true,
+      ariaLabel: 'Projects lens carousel showcase',
+      onChange: (_, item) => syncProjectsFlexActions(item)
+    });
+    syncProjectsFlexActions(initialProjects[0]);
+  }
+
+  if (folderHostMain) {
+    mainFolderCtrl = mountFolder(folderHostMain, {
+      items: MAIN_PROJECTS_FOLDER_ITEMS,
+      label: 'Main Projects',
+      mode: 'flap',
+      variant: 'solid',
+      layout: 'spread',
+      color: '#ff2d55',
+      paperColor: '#fff5f7',
+      tabPosition: 'left',
+      size: 0.88,
+      openOn: 'click',
+      defaultOpen: false,
+      closeOnOutsideClick: false,
+      zoomOnClick: false,
+      draggable: true,
+      theme: 'dark',
+      onOpenChange: (isOpen) => {
+        if (isOpen) {
+          mlFolderCtrl?.setOpen(false, false);
+          selectProjectGroup('main', { syncFolders: false });
+        } else if (activeProjectGroup === 'main' || activeProjectGroup === 'all') {
+          selectProjectGroup(mlFolderCtrl?.isOpen() ? 'ml' : 'none', { syncFolders: false });
+        }
+      },
+      onItemClick: (item) => {
+        if (item?.id) {
+          const list = resolveProjectCarouselItems(activeProjectGroup);
+          const idx = list.findIndex((p) => p.id === item.id);
+          if (idx >= 0) projectsFlexCtrl?.goTo(idx);
+          focusProjectCard(item.id);
+        }
+      }
+    });
+  }
+
+  if (folderHostMl) {
+    mlFolderCtrl = mountFolder(folderHostMl, {
+      items: ML_PROJECTS_FOLDER_ITEMS,
+      label: 'ML & Streamlit',
+      mode: 'flap',
+      variant: 'solid',
+      layout: 'spread',
+      color: '#ff4b4b',
+      paperColor: '#fff7f7',
+      tabPosition: 'right',
+      size: 0.88,
+      openOn: 'click',
+      defaultOpen: false,
+      closeOnOutsideClick: false,
+      zoomOnClick: false,
+      draggable: true,
+      theme: 'dark',
+      onOpenChange: (isOpen) => {
+        if (isOpen) {
+          mainFolderCtrl?.setOpen(false, false);
+          selectProjectGroup('ml', { syncFolders: false });
+        } else if (activeProjectGroup === 'ml' || activeProjectGroup === 'all') {
+          selectProjectGroup(mainFolderCtrl?.isOpen() ? 'main' : 'none', { syncFolders: false });
+        }
+      },
+      onItemClick: (item) => {
+        if (item?.id) {
+          const list = resolveProjectCarouselItems(activeProjectGroup);
+          const idx = list.findIndex((p) => p.id === item.id);
+          if (idx >= 0) projectsFlexCtrl?.goTo(idx);
+          focusProjectCard(item.id);
+        }
+      }
+    });
+  }
+
+  projectsFlexPrev?.addEventListener('click', () => projectsFlexCtrl?.step(-1));
+  projectsFlexNext?.addEventListener('click', () => projectsFlexCtrl?.step(1));
+  projectsFlexJump?.addEventListener('click', () => {
+    const item = projectsFlexCtrl?.getActiveItem?.();
+    if (item?.id) focusProjectCard(item.id);
+  });
+
+  websitesFlexPrev?.addEventListener('click', () => websitesFlexCtrl?.step(-1));
+  websitesFlexNext?.addEventListener('click', () => websitesFlexCtrl?.step(1));
+  websitesFlexInspect?.addEventListener('click', () => {
+    const site = websitesFlexCtrl?.getActiveItem?.();
+    openWebsiteInfoModal(site);
+  });
+
+  portalOverlay.querySelectorAll('.flex-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetKey = btn.dataset.carouselTarget;
+      const presetName = btn.dataset.flexPreset || 'liquid';
+      portalOverlay
+        .querySelectorAll(`.flex-preset-btn[data-carousel-target="${targetKey}"]`)
+        .forEach((b) => b.classList.toggle('active', b === btn));
+      if (targetKey === 'projects') projectsFlexCtrl?.setPreset(presetName);
+      else if (targetKey === 'websites') websitesFlexCtrl?.setPreset(presetName);
+    });
+  });
+
+  projectFolderCards.forEach((card) => {
+    const key = card.dataset.folderKey;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.project-folder-host')) return;
+      if (!key) return;
+      const next = activeProjectGroup === key ? 'none' : key;
+      selectProjectGroup(next, { syncFolders: true });
+    });
+  });
+
+  projectGroupPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const targetGroup = pill.dataset.projectFilter || 'none';
+      const next = activeProjectGroup === targetGroup ? 'none' : targetGroup;
+      selectProjectGroup(next, { syncFolders: true });
+    });
+  });
 
   // Switch active panel & run spread-out entrance inside popup
   let activeDoor = null;
@@ -901,18 +1318,23 @@ export function initProjectsVault(lenisInstance) {
     setupPopupScrollReveals(doorKey);
 
     if (doorKey === 'projects') {
-      const rows = Array.from(panel.querySelectorAll('.workshop-row'));
-      rows.slice(0, 3).forEach((row, i) => {
-        const dir = i % 2 === 0 ? -40 : 40;
-        gsap.fromTo(row,
-          { opacity: 0, x: dir, scale: 0.92 },
-          {
-            opacity: 1, x: 0, scale: 1, duration: 0.52, delay: i * 0.06, ease: 'power3.out',
-            clearProps: 'transform'
-          }
+      if (projectFolderCards.length) {
+        gsap.fromTo(
+          projectFolderCards,
+          { opacity: 0, y: 20, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.46, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' }
         );
+      }
+      requestAnimationFrame(() => {
+        mainFolderCtrl?.replayIntro?.();
+        mlFolderCtrl?.replayIntro?.();
       });
+      if (activeProjectGroup !== 'none') {
+        requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
+        animateVisibleProjectRows();
+      }
     } else if (doorKey === 'websites') {
+      requestAnimationFrame(() => websitesFlexCtrl?.replayIntro?.());
       const sites = Array.from(panel.querySelectorAll('.website-vault-card'));
       gsap.fromTo(sites.slice(0, 6),
         { opacity: 0, y: 30, scale: 0.88 },
