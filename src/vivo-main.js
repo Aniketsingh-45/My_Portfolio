@@ -440,7 +440,7 @@ function initBelowFoldFeatures() {
     );
   });
 
-  // Section eyebrows without layout-reflow letterSpacing animation
+  // Section eyebrows slide subtly into view
   gsap.utils.toArray('.section-eyebrow').forEach(el => {
     gsap.fromTo(el,
       { opacity: 0, x: -18 },
@@ -1147,6 +1147,10 @@ function initProjectModal() {
 
     card.addEventListener('click', (e) => {
       if (e.target.closest('a')) return;
+
+      modal.classList.remove('modal-info-only', 'modal-website-split');
+      const siteMeta = document.getElementById('modal-site-meta');
+      if (siteMeta) siteMeta.hidden = true;
 
       const imgEl = card.querySelector('img.active') || card.querySelector('img');
       const visualCover = card.querySelector('.project-visual-cover');
