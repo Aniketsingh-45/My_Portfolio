@@ -34,6 +34,10 @@ export class CinematicIntro {
     this.particles = [];
     this.backSmokePuffs = [];
     this.foreSmokePuffs = [];
+    this._fgDirty = false;
+    this._lastSampleW = 0;
+    this._lastSampleH = 0;
+    this.pointer = { x: -9999, y: -9999, active: false };
 
     // Deterministic GSAP-driven progress uniforms
     this.assembleProgress = 0; // 0 (scattered) -> 1 (PORTFOLIO locked)
@@ -92,29 +96,34 @@ export class CinematicIntro {
     this.initStars();
     this.bindEvents();
 
-    // Build smoke sprites & pools lazily after first frame paints (smoke starts at 2.35s)
-    setTimeout(() => {
+    // Build crisp 280x280 smoke sprites & decode portrait during calm HOLD_PORTFOLIO (0.95s..1.95s)
+    // so zero CPU/GPU spikes collide with particle assembly (0.15s..0.95s)
+    this.timeouts.push(setTimeout(() => {
       if (this.isCompleted) return;
       this.createSmokeSprites();
       this.initSmokePools();
-    }, 320);
+    }, 1100));
 
-    // Decode portrait asynchronously early so emergence at 3.65s is instantaneous
-    if (this.portrait && typeof this.portrait.decode === 'function') {
-      this.portrait.decode().catch(() => {});
-    }
+    this.timeouts.push(setTimeout(() => {
+      if (!this.isCompleted && this.portrait && typeof this.portrait.decode === 'function') {
+        this.portrait.decode().catch(() => {});
+      }
+    }, 1350));
 
     // Start rendering sky, stars, and waves immediately
     this.lastFrameTime = performance.now();
     this.startLoop();
 
-    // Sample particles once Montserrat 900 is ready (max 250ms wait), then warm 2 rAF frames before timeline starts
+    // Sample particles once Montserrat 900 is ready, then warm 2 rAF frames before timeline starts
     const launchSequence = () => {
       if (this.isCompleted || this.timeline) return;
       this.sampleParticles();
       requestAnimationFrame(() => {
         if (this.isCompleted || this.timeline) return;
-        this.playTimeline();
+        requestAnimationFrame(() => {
+          if (this.isCompleted || this.timeline) return;
+          this.playTimeline();
+        });
       });
     };
 
@@ -132,12 +141,12 @@ export class CinematicIntro {
 
   createSparkleSprites() {
     const palette = {
-      white: '#ffffff',
-      warmWhite: '#fff5d6',
-      gold: '#ffd23f',
-      champagne: '#ffbe0b',
-      crimson: '#ff1744',
-      deepRed: '#ff2d55'
+      white: '#d4d8e2',
+      warmWhite: '#e6d3a3',
+      gold: '#f59e0b',
+      champagne: '#d97706',
+      crimson: '#be123c',
+      deepRed: '#e11d48'
     };
 
     const size = 14;
@@ -148,9 +157,9 @@ export class CinematicIntro {
       c.height = size;
       const gCtx = c.getContext('2d');
       const grad = gCtx.createRadialGradient(half, half, 0, half, half, half);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.32, hex);
-      grad.addColorStop(0.72, `${hex}66`);
+      grad.addColorStop(0, hex);
+      grad.addColorStop(0.42, hex);
+      grad.addColorStop(0.76, `${hex}55`);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       gCtx.fillStyle = grad;
       gCtx.fillRect(0, 0, size, size);
@@ -269,7 +278,10 @@ export class CinematicIntro {
       this.fgCtx.scale(this.dpr, this.dpr);
     }
 
-    if (this.particles.length > 0) {
+    if (
+      this.particles.length > 0 &&
+      (Math.abs(this.width - this._lastSampleW) >= 4 || Math.abs(this.height - this._lastSampleH) >= 24)
+    ) {
       this.sampleParticles(true);
     }
   }
@@ -344,51 +356,76 @@ export class CinematicIntro {
     puff.angle = Math.random() * Math.PI * 2;
   }
 
-  // Tight bounding-box offscreen text sampling (4x faster than scanning full w*h)
+  // Tight bounding-box offscreen text sampling at full 1:1 resolution
   sampleText(text, fontSize, isPortfolio = false) {
     const w = this.width;
-    const bandHeight = Math.ceil(fontSize * 1.9);
-    const centerY = this.height * 0.44;
-    const topY = Math.round(centerY - bandHeight / 2);
+    const isCompact = w < 480;
+    const isMobile = w < 768;
 
     const off = document.createElement('canvas');
     const offCtx = off.getContext('2d');
+
+    let fittedSize = Math.min(fontSize, Math.max(24, this.height * 0.18));
+    let spacing = isCompact
+      ? (isPortfolio ? 4 : 2.5)
+      : isMobile
+        ? (isPortfolio ? 8 : 5)
+        : (isPortfolio ? 16 : 11);
+
+    const applyFont = () => {
+      offCtx.font = `900 ${fittedSize}px "Montserrat", "Arial Black", sans-serif`;
+      try {
+        offCtx.letterSpacing = `${spacing.toFixed(1)}px`;
+      } catch (e) {}
+    };
+
+    // Only shrink if text would exceed 90% width (keeps desktop untouched, prevents mobile clipping)
+    const maxW = Math.max(180, w * 0.90);
+    for (let pass = 0; pass < 3; pass++) {
+      applyFont();
+      const measured = offCtx.measureText(text).width;
+      if (measured <= maxW || measured <= 0) break;
+      const ratio = (maxW / measured) * 0.98;
+      fittedSize = Math.max(18, fittedSize * ratio);
+      spacing *= ratio;
+    }
+
+    const bandHeight = Math.ceil(fittedSize * 1.9);
+    const centerY = this.height * 0.44;
+    const topY = Math.round(centerY - bandHeight / 2);
+
     off.width = w;
     off.height = bandHeight;
 
+    applyFont();
     offCtx.fillStyle = '#ffffff';
     offCtx.textAlign = 'center';
     offCtx.textBaseline = 'middle';
-    offCtx.font = `900 ${fontSize}px "Montserrat", "Arial Black", sans-serif`;
-
-    try {
-      offCtx.letterSpacing = this.width < 768 ? (isPortfolio ? '8px' : '4px') : (isPortfolio ? '16px' : '8px');
-    } catch (e) {}
-
     offCtx.fillText(text, w / 2, bandHeight / 2);
 
     const imgData = offCtx.getImageData(0, 0, w, bandHeight).data;
     const coords = [];
-    const isMobile = this.width < 768;
-    // Crisp, fast sampling step (balanced count keeps text bold and animation locked at 60fps)
-    const step = isMobile ? 3.8 : 3.4;
+    // Crisp, fast sampling step (compact mobile gets finer 2.5px step so letters remain sharp)
+    const step = isCompact ? 2.5 : isMobile ? 3.2 : 3.4;
 
     let splitX = w / 2;
     if (!isPortfolio) {
       const aniketWidth = offCtx.measureText('ANIKET').width;
       const totalWidth = offCtx.measureText('ANIKET SINGH').width;
       const startX = (w - totalWidth) / 2;
-      splitX = startX + aniketWidth + (fontSize * 0.15);
+      splitX = startX + aniketWidth + (fittedSize * 0.15);
     }
 
+    // Same crisp particle jitter & density as PORTFOLIO
+    const jitter = 1.15;
     for (let y = 0; y < bandHeight; y += step) {
       for (let x = 0; x < w; x += step) {
         const idx = (Math.floor(y) * w + Math.floor(x)) * 4;
         if (imgData[idx + 3] > 105) {
           const isSurname = !isPortfolio && x >= splitX;
           coords.push({
-            x: x + (Math.random() - 0.5) * 1.1,
-            y: topY + y + (Math.random() - 0.5) * 1.1,
+            x: x + (Math.random() - 0.5) * jitter,
+            y: topY + y + (Math.random() - 0.5) * jitter,
             isSurname
           });
         }
@@ -400,6 +437,9 @@ export class CinematicIntro {
   }
 
   sampleParticles(resizeOnly = false) {
+    this._lastSampleW = this.width;
+    this._lastSampleH = this.height;
+    const isCompact = this.width < 480;
     const isMobile = this.width < 768;
     const fontPortfolio = isMobile ? Math.min(this.width * 0.16, 72) : Math.min(this.width * 0.10, 114);
     const fontName = isMobile ? Math.min(this.width * 0.14, 58) : Math.min(this.width * 0.086, 96);
@@ -408,22 +448,36 @@ export class CinematicIntro {
     const namePts = this.sampleText(PRELOADER_CONFIG.name, fontName, false);
     const total = Math.max(portfolioPts.length, namePts.length, 950);
 
-    // Rich, saturated high-contrast palettes
+    // Deeper, richer high-contrast palettes for both PORTFOLIO and ANIKET SINGH
     const goldPalette = [
-      { key: 'white', hex: '#ffffff' },
-      { key: 'warmWhite', hex: '#fff4cf' },
-      { key: 'gold', hex: '#ffd23f' },
-      { key: 'champagne', hex: '#ffbe0b' }
+      { key: 'warmWhite', hex: '#f3d999' },
+      { key: 'gold', hex: '#f5b700' },
+      { key: 'gold', hex: '#e09f00' },
+      { key: 'champagne', hex: '#c87d04' }
     ];
     const nameWhitePalette = [
-      { key: 'white', hex: '#ffffff' },
-      { key: 'white', hex: '#ffffff' },
-      { key: 'warmWhite', hex: '#f8f6ff' }
+      { key: 'white', hex: '#e2e8f0' },
+      { key: 'white', hex: '#cbd5e1' },
+      { key: 'warmWhite', hex: '#dfd1ad' },
+      { key: 'gold', hex: '#d99b16' }
     ];
     const nameCrimsonPalette = [
-      { key: 'crimson', hex: '#ff1744' },
-      { key: 'deepRed', hex: '#ff2d55' }
+      { key: 'deepRed', hex: '#e11d48' },
+      { key: 'crimson', hex: '#be123c' },
+      { key: 'crimson', hex: '#9f1239' },
+      { key: 'deepRed', hex: '#d6284d' }
     ];
+
+    const buildBuckets = (colorField) => {
+      const map = new Map();
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
+        const col = p[colorField];
+        if (!map.has(col)) map.set(col, []);
+        map.get(col).push(p);
+      }
+      return Array.from(map.entries());
+    };
 
     if (resizeOnly && this.particles.length > 0) {
       this.particles.forEach((p, i) => {
@@ -438,6 +492,7 @@ export class CinematicIntro {
         p.nameColor = nc.hex;
         p.nameKey = nc.key;
       });
+      this.nameBuckets = buildBuckets('nameColor');
       return;
     }
 
@@ -463,7 +518,7 @@ export class CinematicIntro {
         ? nameCrimsonPalette[Math.floor(Math.random() * nameCrimsonPalette.length)]
         : nameWhitePalette[Math.floor(Math.random() * nameWhitePalette.length)];
 
-      const hasSparkleHalo = (i % 10 === 0);
+      const hasSparkleHalo = (i % 7 === 0);
 
       this.particles.push({
         sX: startX,
@@ -480,27 +535,19 @@ export class CinematicIntro {
         goldKey: gc.key,
         nameColor: nc.hex,
         nameKey: nc.key,
-        dotSize: Math.random() * 0.8 + 2.4,
-        haloSize: Math.random() * 3 + 6,
+        dotSize: isCompact ? (Math.random() * 0.6 + 1.7) : (Math.random() * 0.8 + 2.4),
+        haloSize: isCompact ? (Math.random() * 2 + 4.8) : (Math.random() * 3 + 6),
         hasSparkleHalo,
         twinklePhase: Math.random() * Math.PI * 2,
         twinkleSpeed: Math.random() * 4.0 + 2.5,
+        driftPhase: Math.random() * Math.PI * 2,
+        driftFreq: Math.random() * 1.4 + 0.9,
+        driftAmp: Math.random() * 1.0 + 0.55,
         cx: 0,
         cy: 0
       });
     }
 
-    // Group particles by color once so renderParticles does <= 4 fillStyle changes per frame (instead of ~2000!)
-    const buildBuckets = (colorField) => {
-      const map = new Map();
-      for (let i = 0; i < this.particles.length; i++) {
-        const p = this.particles[i];
-        const col = p[colorField];
-        if (!map.has(col)) map.set(col, []);
-        map.get(col).push(p);
-      }
-      return Array.from(map.entries());
-    };
     this.goldBuckets = buildBuckets('goldColor');
     this.nameBuckets = buildBuckets('nameColor');
   }
@@ -511,7 +558,7 @@ export class CinematicIntro {
 
     // 0.00 - 0.18s: Quick crisp fade-in
     tl.to(this, {
-      particleAlpha: 1.0,
+      particleAlpha: 0.90,
       duration: TIMINGS.FADE_IN_END,
       ease: 'power2.out',
       onStart: () => { this.phase = 0; }
@@ -612,6 +659,17 @@ export class CinematicIntro {
         this.exitPreloader();
       }
     });
+    this._onPointerMove = (e) => {
+      this.pointer.x = e.clientX;
+      this.pointer.y = e.clientY;
+      this.pointer.active = true;
+    };
+    this._onPointerLeave = () => {
+      this.pointer.active = false;
+    };
+    this.canvas.addEventListener('pointermove', this._onPointerMove, { passive: true });
+    this.canvas.addEventListener('pointerleave', this._onPointerLeave, { passive: true });
+
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('wheel', this._onWheel, { passive: true });
   }
@@ -624,6 +682,8 @@ export class CinematicIntro {
     this.timeouts = [];
     if (this.timeline) this.timeline.kill();
 
+    this.canvas?.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas?.removeEventListener('pointerleave', this._onPointerLeave);
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('wheel', this._onWheel);
@@ -770,12 +830,16 @@ export class CinematicIntro {
 
   renderSmokeLayer(targetCtx, puffs, isForeground, dt) {
     if (!targetCtx || this.phase < 4) {
-      if (isForeground && targetCtx) targetCtx.clearRect(0, 0, this.width, this.height);
+      if (isForeground && targetCtx && this._fgDirty) {
+        targetCtx.clearRect(0, 0, this.width, this.height);
+        this._fgDirty = false;
+      }
       return;
     }
 
     if (isForeground) {
       targetCtx.clearRect(0, 0, this.width, this.height);
+      this._fgDirty = true;
     }
 
     targetCtx.save();
@@ -809,8 +873,10 @@ export class CinematicIntro {
         targetCtx.rotate(puff.angle);
 
         const sprite = this.getSmokeSprite(puff.spriteType);
-        const diam = puff.radius * 2;
-        targetCtx.drawImage(sprite, -puff.radius, -puff.radius, diam, diam);
+        if (sprite) {
+          const diam = puff.radius * 2;
+          targetCtx.drawImage(sprite, -puff.radius, -puff.radius, diam, diam);
+        }
         targetCtx.restore();
       }
     }
@@ -834,6 +900,12 @@ export class CinematicIntro {
 
     const count = this.particles.length;
     const sparkles = [];
+
+    const hasPointer = this.pointer.active;
+    const px = this.pointer.x;
+    const py = this.pointer.y;
+    const repelRadius = 92;
+    const repelRadiusSq = repelRadius * repelRadius;
 
     for (let i = 0; i < count; i++) {
       const p = this.particles[i];
@@ -863,6 +935,26 @@ export class CinematicIntro {
         y = y1 + (p.nY - y1) * mProg + p.arcY * scatterArc;
       }
 
+      // Same living stardust micro-drift for both PORTFOLIO & ANIKET SINGH
+      const driftScale = aProg > 0.7 ? p.driftAmp * 0.85 : 0;
+      if (driftScale > 0) {
+        const phase = timeSec * p.driftFreq + p.driftPhase;
+        x += Math.cos(phase) * driftScale;
+        y += Math.sin(phase * 1.18) * driftScale;
+      }
+
+      if (hasPointer) {
+        const dx = x - px;
+        const dy = y - py;
+        const distSq = dx * dx + dy * dy;
+        if (distSq > 0.01 && distSq < repelRadiusSq) {
+          const dist = Math.sqrt(distSq);
+          const force = (1 - dist / repelRadius) * 26;
+          x += (dx / dist) * force;
+          y += (dy / dist) * force;
+        }
+      }
+
       p.cx = x;
       p.cy = y;
 
@@ -871,7 +963,7 @@ export class CinematicIntro {
       }
     }
 
-    // Batch draw by color bucket (only 3-4 fillStyle switches per frame!)
+    // Batch draw by color bucket with identical particle dot sizing across both words
     const buckets = isMorphColorSwitched ? this.nameBuckets : this.goldBuckets;
     if (buckets) {
       for (let b = 0; b < buckets.length; b++) {
