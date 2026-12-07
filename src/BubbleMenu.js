@@ -116,6 +116,7 @@ export default class BubbleMenu {
   handleToggle() {
     this.isMenuOpen = !this.isMenuOpen;
     this.toggleBtn.classList.toggle('open', this.isMenuOpen);
+    this.nav.classList.toggle('menu-open', this.isMenuOpen);
 
     if (this.isMenuOpen) {
       this.showOverlay = true;
