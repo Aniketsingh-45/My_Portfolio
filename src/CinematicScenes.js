@@ -9,8 +9,6 @@
 
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
-import Matter from 'matter-js';
-import RippleSlider from './RippleSlider.js';
 import { mountFolder } from './Folder.js';
 import { mountFlexCarousel, buildPosterDataUrl } from './FlexCarousel.js';
 import {
@@ -50,8 +48,10 @@ export function initDevBackdrop() {
   let w = 0;
   let h = 0;
   let isVisible = false;
+  let isVaultOpen = false;
   let rafId = null;
   let lastNow = performance.now();
+  let lastDraw = 0;
   let lastScrollY = window.scrollY;
   let scrollDrift = 0;
   let pointerX = 0;
@@ -178,7 +178,7 @@ export function initDevBackdrop() {
 
   const render = (now) => {
     const isRevealed = syncBackdropReveal();
-    if (!isVisible) {
+    if (!isVisible || isVaultOpen) {
       rafId = null;
       return;
     }
@@ -187,6 +187,12 @@ export function initDevBackdrop() {
       rafId = requestAnimationFrame(render);
       return;
     }
+    // Cap backdrop canvas at ~55fps on 120/144Hz monitors to save GPU bandwidth
+    if (now - lastDraw < 17) {
+      rafId = requestAnimationFrame(render);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min((now - lastNow) / 1000, 0.05) || 0.016;
     lastNow = now;
     simTime += dt;
@@ -352,6 +358,17 @@ export function initDevBackdrop() {
 
   window.addEventListener('scroll', syncBackdropReveal, { passive: true });
 
+  window.addEventListener('vault:state', (e) => {
+    isVaultOpen = Boolean(e.detail?.open);
+    if (isVaultOpen && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    } else if (!isVaultOpen && isVisible && !rafId) {
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(render);
+    }
+  });
+
   observeVisibility(
     shellEl,
     () => {
@@ -359,7 +376,7 @@ export function initDevBackdrop() {
       lastNow = performance.now();
       lastScrollY = window.scrollY;
       syncBackdropReveal();
-      if (!rafId) rafId = requestAnimationFrame(render);
+      if (!isVaultOpen && !rafId) rafId = requestAnimationFrame(render);
     },
     () => {
       isVisible = false;
@@ -462,7 +479,12 @@ export function initSkillsUniverse() {
       rafId = null;
       return;
     }
-    const dt = Math.min((now - lastNow) / 1000, 0.05) || 0.016;
+    const elapsed = now - lastNow;
+    if (elapsed < 15.5) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+    const dt = Math.min(elapsed / 1000, 0.05) || 0.016;
     lastNow = now;
     layoutOrbit(dt);
     rafId = requestAnimationFrame(tick);
@@ -700,17 +722,18 @@ export function initProjectsVault(lenisInstance) {
     if (!projectsPanel) return;
     const visibleRows = Array.from(projectsPanel.querySelectorAll('.workshop-row:not([data-hidden-group="true"])'));
     if (!visibleRows.length) return;
+    visibleRows.forEach((row) => row.classList.add('in-view'));
     gsap.fromTo(
       visibleRows,
-      { opacity: 0, y: 24, scale: 0.96 },
+      { opacity: 0, y: 18, scale: 0.98 },
       {
         opacity: 1,
         y: 0,
         scale: 1,
-        duration: 0.44,
-        stagger: 0.06,
+        duration: 0.36,
+        stagger: 0.045,
         ease: 'power3.out',
-        clearProps: 'transform'
+        clearProps: 'transform,opacity'
       }
     );
   };
@@ -910,7 +933,28 @@ export function initProjectsVault(lenisInstance) {
     });
   }
 
-  if (websitesFlexHost) {
+  const ensureProjectsFlex = () => {
+    if (projectsFlexCtrl || !projectsFlexHost) return;
+    const initialProjects = resolveProjectCarouselItems(activeProjectGroup === 'none' ? 'all' : activeProjectGroup);
+    projectsFlexCtrl = mountFlexCarousel(projectsFlexHost, {
+      items: initialProjects,
+      preset: 'liquid',
+      intro: 'rise',
+      cardHeight: 0.54,
+      gap: 16,
+      radius: 14,
+      squeeze: 0.22,
+      focusOnClick: true,
+      captureWheel: false,
+      captions: true,
+      ariaLabel: 'Projects lens carousel showcase',
+      onChange: (_, item) => syncProjectsFlexActions(item)
+    });
+    syncProjectsFlexActions(initialProjects[0]);
+  };
+
+  const ensureWebsitesFlex = () => {
+    if (websitesFlexCtrl || !websitesFlexHost) return;
     const websiteItems = resolveWebsiteCarouselItems();
     websitesFlexCtrl = mountFlexCarousel(websitesFlexHost, {
       items: websiteItems,
@@ -921,16 +965,18 @@ export function initProjectsVault(lenisInstance) {
       radius: 14,
       squeeze: 0.22,
       focusOnClick: false,
+      captureWheel: false,
       captions: true,
       ariaLabel: 'Live websites lens carousel showcase',
       onChange: (_, site) => syncWebsitesFlexActions(site),
       onSelect: (_, site) => openWebsiteInfoModal(site)
     });
     syncWebsitesFlexActions(websiteItems[0]);
-  }
+  };
 
   // Door 3: Exact Original WebGL RippleSlider Effect (lazy-init inside open popup so WebGL gets exact dims)
   let certSlider = null;
+  let certSliderLoading = false;
   let activeCertIdx = 0;
 
   const updateCertMeta = (idx) => {
@@ -978,38 +1024,46 @@ export function initProjectsVault(lenisInstance) {
     });
   };
 
-  const ensureCertRippleSlider = () => {
+  const ensureCertRippleSlider = async () => {
     initCertQuickStrip();
     const container = document.getElementById('ripple-slider-container');
     if (!container) return;
 
     if (!certSlider) {
-      const imageUrls = CERT_DATA.map((c) => c.img);
-      certSlider = new RippleSlider('ripple-slider-container', imageUrls, () => {
-        if (certSlider.isAnimating) return;
-        activeCertIdx = (activeCertIdx + 1) % CERT_DATA.length;
-        certSlider.transitionTo(activeCertIdx);
+      if (certSliderLoading) return;
+      certSliderLoading = true;
+      try {
+        const { default: RippleSlider } = await import('./RippleSlider.js');
+        if (certSlider || !document.body.contains(container)) return;
+        const imageUrls = CERT_DATA.map((c) => c.img);
+        certSlider = new RippleSlider('ripple-slider-container', imageUrls, () => {
+          if (certSlider.isAnimating) return;
+          activeCertIdx = (activeCertIdx + 1) % CERT_DATA.length;
+          certSlider.transitionTo(activeCertIdx);
+          updateCertMeta(activeCertIdx);
+        });
         updateCertMeta(activeCertIdx);
-      });
-      updateCertMeta(activeCertIdx);
 
-      document.getElementById('c3d-next')?.addEventListener('click', () => {
-        if (!certSlider || certSlider.isAnimating) return;
-        if (activeCertIdx < CERT_DATA.length - 1) {
-          activeCertIdx++;
-          certSlider.transitionTo(activeCertIdx);
-          updateCertMeta(activeCertIdx);
-        }
-      });
+        document.getElementById('c3d-next')?.addEventListener('click', () => {
+          if (!certSlider || certSlider.isAnimating) return;
+          if (activeCertIdx < CERT_DATA.length - 1) {
+            activeCertIdx++;
+            certSlider.transitionTo(activeCertIdx);
+            updateCertMeta(activeCertIdx);
+          }
+        });
 
-      document.getElementById('c3d-prev')?.addEventListener('click', () => {
-        if (!certSlider || certSlider.isAnimating) return;
-        if (activeCertIdx > 0) {
-          activeCertIdx--;
-          certSlider.transitionTo(activeCertIdx);
-          updateCertMeta(activeCertIdx);
-        }
-      });
+        document.getElementById('c3d-prev')?.addEventListener('click', () => {
+          if (!certSlider || certSlider.isAnimating) return;
+          if (activeCertIdx > 0) {
+            activeCertIdx--;
+            certSlider.transitionTo(activeCertIdx);
+            updateCertMeta(activeCertIdx);
+          }
+        });
+      } finally {
+        certSliderLoading = false;
+      }
     } else {
       requestAnimationFrame(() => certSlider.onResize());
     }
@@ -1154,35 +1208,20 @@ export function initProjectsVault(lenisInstance) {
     if (projectsFlexStage) {
       const hasActive = activeProjectGroup !== 'none';
       projectsFlexStage.dataset.active = hasActive ? 'true' : 'false';
-      if (hasActive && projectsFlexCtrl) {
-        const subset = resolveProjectCarouselItems(activeProjectGroup);
-        projectsFlexCtrl.setItems(subset, { resetIntro: true });
-        syncProjectsFlexActions(subset[0]);
-        requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
+      if (hasActive) {
+        ensureProjectsFlex();
+        if (projectsFlexCtrl) {
+          const subset = resolveProjectCarouselItems(activeProjectGroup);
+          projectsFlexCtrl.setItems(subset, { resetIntro: true });
+          syncProjectsFlexActions(subset[0]);
+          requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
+        }
       }
     }
     if (animateRows && activeProjectGroup !== 'none') {
       animateVisibleProjectRows();
     }
     updatePopupLayoutAfterFilter();
-  }
-
-  if (projectsFlexHost) {
-    const initialProjects = resolveProjectCarouselItems('all');
-    projectsFlexCtrl = mountFlexCarousel(projectsFlexHost, {
-      items: initialProjects,
-      preset: 'liquid',
-      intro: 'rise',
-      cardHeight: 0.54,
-      gap: 16,
-      radius: 14,
-      squeeze: 0.22,
-      focusOnClick: true,
-      captions: true,
-      ariaLabel: 'Projects lens carousel showcase',
-      onChange: (_, item) => syncProjectsFlexActions(item)
-    });
-    syncProjectsFlexActions(initialProjects[0]);
   }
 
   if (folderHostMain) {
@@ -1306,6 +1345,8 @@ export function initProjectsVault(lenisInstance) {
   let isTransitioning = false;
   let lastPortalOrigin = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
+  let foldersIntroPlayed = false;
+
   const animateRoomSpread = (doorKey) => {
     const panel = portalOverlay.querySelector(`[data-panel="${doorKey}"]`);
     if (!panel) return;
@@ -1325,24 +1366,29 @@ export function initProjectsVault(lenisInstance) {
           { opacity: 1, y: 0, scale: 1, duration: 0.46, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' }
         );
       }
-      requestAnimationFrame(() => {
-        mainFolderCtrl?.replayIntro?.();
-        mlFolderCtrl?.replayIntro?.();
-      });
+      if (!foldersIntroPlayed) {
+        foldersIntroPlayed = true;
+        requestAnimationFrame(() => {
+          mainFolderCtrl?.replayIntro?.();
+          mlFolderCtrl?.replayIntro?.();
+        });
+      }
       if (activeProjectGroup !== 'none') {
         requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
         animateVisibleProjectRows();
       }
     } else if (doorKey === 'websites') {
+      ensureWebsitesFlex();
       requestAnimationFrame(() => websitesFlexCtrl?.replayIntro?.());
       const sites = Array.from(panel.querySelectorAll('.website-vault-card'));
+      sites.forEach((s) => s.classList.add('in-view'));
       gsap.fromTo(sites.slice(0, 6),
-        { opacity: 0, y: 30, scale: 0.88 },
+        { opacity: 0, y: 24, scale: 0.94 },
         {
-          opacity: 1, y: 0, scale: 1, duration: 0.48,
-          stagger: { amount: 0.28, from: 'center' },
+          opacity: 1, y: 0, scale: 1, duration: 0.42,
+          stagger: { amount: 0.22, from: 'center' },
           ease: 'power3.out',
-          clearProps: 'transform'
+          clearProps: 'transform,opacity'
         }
       );
     } else if (doorKey === 'certificates') {
@@ -1364,6 +1410,7 @@ export function initProjectsVault(lenisInstance) {
     roomPanels.forEach((p) => {
       p.hidden = p.dataset.panel !== doorKey;
     });
+    if (doorKey === 'websites') ensureWebsitesFlex();
     if (popupScroll) popupScroll.scrollTop = 0;
   };
 
@@ -1402,6 +1449,7 @@ export function initProjectsVault(lenisInstance) {
       portalOverlay.hidden = false;
       document.body.style.overflow = 'hidden';
       lenisInstance?.stop?.();
+      window.dispatchEvent(new CustomEvent('vault:state', { detail: { open: true } }));
 
       gsap.set(portalVoid, {
         transformOrigin: `${cx}px ${cy}px`,
@@ -1453,6 +1501,7 @@ export function initProjectsVault(lenisInstance) {
         document.body.style.overflow = '';
         lenisInstance?.start?.();
         lenisInstance?.resize?.();
+        window.dispatchEvent(new CustomEvent('vault:state', { detail: { open: false } }));
         gsap.set([portalVoid, popupDialog, closingDoor, ...siblings, closingLeaf].filter(Boolean), { clearProps: 'transform,opacity' });
         activeDoor = null;
         isTransitioning = false;
@@ -1784,6 +1833,130 @@ export function initDevFeatures(lenisInstance) {
     });
   }
 
+  // 2c. Smooth Animated Resume Viewer & Download Modal
+  const resumeBackdrop = document.getElementById('resume-modal-backdrop');
+  const resumeDialog = document.getElementById('resume-modal');
+  const resumeCloseBtn = document.getElementById('resume-modal-close');
+  const resumeFrame = document.getElementById('resume-pdf-frame');
+  const resumeSheen = document.getElementById('resume-loading-sheen');
+  const resumeDownloadBtn = document.getElementById('resume-download-btn');
+  const RESUME_PDF_URL = './Resume/AniketMain.pdf';
+  let isResumeOpen = false;
+  let isResumeAnimating = false;
+  let resumeLoaded = false;
+
+  if (resumeFrame) {
+    resumeFrame.addEventListener('load', () => {
+      resumeLoaded = true;
+      resumeSheen?.classList.add('is-loaded');
+      resumeFrame.classList.add('is-ready');
+    });
+  }
+
+  const openResumeModal = (triggerEl = null) => {
+    if (!resumeBackdrop || !resumeDialog || isResumeOpen || isResumeAnimating) return;
+    isResumeAnimating = true;
+    isResumeOpen = true;
+
+    let originOffsetX = 0;
+    let originOffsetY = 24;
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
+      const r = triggerEl.getBoundingClientRect();
+      originOffsetX = Math.max(-280, Math.min(280, (r.left + r.width / 2 - window.innerWidth / 2) * 0.35));
+      originOffsetY = Math.max(-220, Math.min(220, (r.top + r.height / 2 - window.innerHeight / 2) * 0.35));
+    }
+
+    resumeBackdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+    lenisInstance?.stop?.();
+    window.dispatchEvent(new CustomEvent('vault:state', { detail: { open: true } }));
+
+    if (resumeFrame && !resumeFrame.getAttribute('src')) {
+      resumeSheen?.classList.remove('is-loaded');
+      resumeFrame.classList.remove('is-ready');
+      resumeFrame.setAttribute('src', `${RESUME_PDF_URL}#view=FitH`);
+      // Fallback readiness reveal in case PDF plugin omits load event
+      setTimeout(() => {
+        if (!resumeLoaded) {
+          resumeSheen?.classList.add('is-loaded');
+          resumeFrame.classList.add('is-ready');
+        }
+      }, 900);
+    } else if (resumeLoaded) {
+      resumeSheen?.classList.add('is-loaded');
+      resumeFrame?.classList.add('is-ready');
+    }
+
+    gsap.killTweensOf([resumeBackdrop, resumeDialog]);
+    gsap.fromTo(resumeBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power2.out' });
+    gsap.fromTo(
+      resumeDialog,
+      { opacity: 0, x: originOffsetX, y: originOffsetY, scale: 0.86 },
+      {
+        opacity: 1,
+        x: 0,
+        y: 0,
+        scale: 1,
+        duration: 0.46,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        onComplete: () => {
+          isResumeAnimating = false;
+        }
+      }
+    );
+  };
+
+  const closeResumeModal = () => {
+    if (!resumeBackdrop || !resumeDialog || !isResumeOpen || isResumeAnimating) return;
+    isResumeAnimating = true;
+
+    gsap.killTweensOf([resumeBackdrop, resumeDialog]);
+    gsap.to(resumeDialog, {
+      opacity: 0,
+      y: 22,
+      scale: 0.9,
+      duration: 0.26,
+      ease: 'power2.in'
+    });
+    gsap.to(resumeBackdrop, {
+      opacity: 0,
+      duration: 0.26,
+      ease: 'power2.in',
+      onComplete: () => {
+        resumeBackdrop.hidden = true;
+        isResumeOpen = false;
+        isResumeAnimating = false;
+        const vaultOpen = document.getElementById('projects')?.dataset.vaultState === 'open';
+        if (!vaultOpen) {
+          document.body.style.overflow = '';
+          lenisInstance?.start?.();
+          window.dispatchEvent(new CustomEvent('vault:state', { detail: { open: false } }));
+        }
+        gsap.set([resumeBackdrop, resumeDialog], { clearProps: 'transform,opacity' });
+      }
+    });
+  };
+
+  document.querySelectorAll('[data-open-resume="true"]').forEach((trigger) => {
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      openResumeModal(trigger);
+    });
+  });
+
+  resumeCloseBtn?.addEventListener('click', closeResumeModal);
+  resumeBackdrop?.addEventListener('click', (e) => {
+    if (e.target === resumeBackdrop) closeResumeModal();
+  });
+  resumeDownloadBtn?.addEventListener('click', () => {
+    showToast('Downloading Aniket_Singh_Resume.pdf...');
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isResumeOpen) closeResumeModal();
+  });
+  window.__openResumeModal = openResumeModal;
+
   // 3. Ctrl+K / Cmd+K Developer Command Palette
   const palette = document.getElementById('cmd-palette');
   const backdrop = document.getElementById('cmd-palette-backdrop');
@@ -1805,12 +1978,13 @@ export function initDevFeatures(lenisInstance) {
     { label: 'Go to GitHub Stats', hint: '06', keywords: 'github repos open source', run: () => scrollToSec('#github') },
     { label: 'Go to Contact', hint: '07', keywords: 'contact email hire message', run: () => scrollToSec('#contact') },
     { label: 'Copy Email (aniketsingh4500@gmail.com)', hint: 'COPY', keywords: 'copy email mail clipboard', run: copyEmail },
+    { label: 'View Resume PDF (Popup)', hint: 'VIEW', keywords: 'resume cv pdf preview open modal', run: () => openResumeModal() },
     { label: 'Download Resume PDF', hint: 'PDF', keywords: 'resume cv pdf download', run: () => {
       const a = document.createElement('a');
-      a.href = './Resume/aniket (2).pdf';
+      a.href = './Resume/AniketMain.pdf';
       a.download = 'Aniket_Singh_Resume.pdf';
       a.click();
-      showToast('Downloading Resume PDF...');
+      showToast('Downloading Aniket_Singh_Resume.pdf...');
     }},
     { label: 'Open GitHub Profile', hint: 'EXT', keywords: 'github external link', run: () => window.open('https://github.com/Aniketsingh-45', '_blank', 'noopener') },
     { label: 'Open LinkedIn Profile', hint: 'EXT', keywords: 'linkedin external link', run: () => window.open('https://www.linkedin.com/in/aniketsingh45/', '_blank', 'noopener') }
@@ -1914,7 +2088,7 @@ export function initDevFeatures(lenisInstance) {
 // ═══════════════════════════════════════════════════════════════
 // INTERACTIVE 2D PHYSICS SKILL PILE (video/skill.mp4 in Crimson Theme)
 // ═══════════════════════════════════════════════════════════════
-export function initSkillPhysicsPile() {
+export async function initSkillPhysicsPile() {
   const stage = document.getElementById('skill-pile-stage');
   if (!stage) return;
 
@@ -1931,6 +2105,7 @@ export function initSkillPhysicsPile() {
   const fxCtx = fxCanvas ? fxCanvas.getContext('2d', { alpha: true }) : null;
   if (!allBricks.length) return;
 
+  const { default: Matter } = await import('matter-js');
   const { Engine, World, Bodies, Body, Mouse, MouseConstraint } = Matter;
   let engine = null;
   let world = null;
@@ -1954,6 +2129,7 @@ export function initSkillPhysicsPile() {
   let cachedMuzzle = { mx: 790, my: 98 };
   let rafId = null;
   let lastNow = performance.now();
+  let calmFrames = 0;
 
   const isDesktopPhysics = () => window.innerWidth > 768;
 
@@ -2131,6 +2307,7 @@ export function initSkillPhysicsPile() {
   };
 
   const kickLoop = () => {
+    calmFrames = 0;
     if (isVisible && !rafId) {
       lastNow = performance.now();
       rafId = requestAnimationFrame(tick);
@@ -2342,6 +2519,7 @@ export function initSkillPhysicsPile() {
 
     const speed = Math.hypot(vx, vy);
     if (speed < 1.5) return;
+    kickLoop();
 
     const pushScale = Math.min(speed * 0.0022, 0.045);
     for (let i = 0; i < activePairs.length; i++) {
@@ -2498,7 +2676,18 @@ export function initSkillPhysicsPile() {
       if (mode === 'firing' || mode === 'freePhysics') {
         if (engine) Engine.update(engine, dtMs);
         syncDomFromPhysics();
+        if (mode === 'freePhysics' && !isZeroG && !(mouseConstraint && mouseConstraint.body)) {
+          let totalSpeed = 0;
+          for (let i = 0; i < activePairs.length; i++) {
+            const b = activePairs[i].body;
+            totalSpeed += Math.abs(b.velocity.x) + Math.abs(b.velocity.y) + Math.abs(b.angularVelocity) * 12;
+          }
+          calmFrames = totalSpeed < 0.08 ? calmFrames + 1 : 0;
+        } else {
+          calmFrames = 0;
+        }
       } else if (mode === 'aligning') {
+        calmFrames = 0;
         const lerp = Math.min(1, dtSec * 8.2);
         let settledCount = 0;
         for (let i = 0; i < activePairs.length; i++) {
@@ -2529,8 +2718,8 @@ export function initSkillPhysicsPile() {
 
     renderFx(dtSec);
 
-    if (mode === 'aligned' && !sparks.length && !blastWaves.length && recoilX === 0 && flashAlpha === 0) {
-      rafId = null; // 0% CPU idle once aligned
+    if ((mode === 'aligned' || (mode === 'freePhysics' && calmFrames >= 24)) && !sparks.length && !blastWaves.length && recoilX === 0 && flashAlpha === 0) {
+      rafId = null; // 0% CPU idle once settled
       return;
     }
 
