@@ -234,7 +234,6 @@ void main() {
   float cardAspect = uSize.x / uSize.y;
   float imageAspect = uImage.x / max(uImage.y, 1.0);
   vec2 scale = imageAspect > cardAspect ? vec2(cardAspect / imageAspect, 1.0) : vec2(1.0, imageAspect / cardAspect);
-  scale /= 1.08;
   vec2 uv = vec2(local.x, 1.0 - local.y);
   uv = (uv - 0.5) * scale + 0.5;
   uv.x += uShift * (1.0 - scale.x) * 0.5;
@@ -581,6 +580,7 @@ export function mountFlexCarousel(container, options = {}) {
   let deformVel = 0;
   let layout = null;
   let resnap = false;
+  let snapToZero = true;
   let hover = '';
   let lift = 1;
   let energy = 0;
@@ -672,16 +672,29 @@ export function mountFlexCarousel(container, options = {}) {
   const metrics = (s) => {
     const responsiveCardH = width < 560 ? Math.min(s.cardHeight, 0.42) : s.cardHeight;
     root.style.setProperty('--flex-carousel-half', `${Math.min(Math.max(responsiveCardH, 0.05), 1) * 50}%`);
-    const cardH = Math.max(24, responsiveCardH * height);
+    const baseCardH = Math.max(24, responsiveCardH * height);
     const fixed = FIT_ASPECT[s.fit];
-    const widths = slots.map((slot) => (fixed || slot.aspect) * cardH);
+    const maxCardW = width < 560 ? width * 0.84 : Math.min(width * 0.54, 560);
+    const widths = [];
+    const heights = [];
+    for (let i = 0; i < slots.length; i++) {
+      const targetAspect = fixed || slots[i].aspect;
+      let cw = targetAspect * baseCardH;
+      let ch = baseCardH;
+      if (cw > maxCardW) {
+        cw = maxCardW;
+        ch = cw / Math.max(targetAspect, 0.25);
+      }
+      widths.push(cw);
+      heights.push(ch);
+    }
     const centers = [];
     let cursor = 0;
     for (let i = 0; i < widths.length; i++) {
       centers.push(cursor + widths[i] / 2);
       cursor += widths[i] + s.gap;
     }
-    return { cardH, widths, centers, gap: s.gap, loop: Math.max(cursor, 1) };
+    return { cardH: baseCardH, widths, heights, centers, gap: s.gap, loop: Math.max(cursor, 1) };
   };
 
   const nearest = (m, at) => {
@@ -857,6 +870,7 @@ export function mountFlexCarousel(container, options = {}) {
     activeIndex = -1;
     layout = null;
     resnap = true;
+    snapToZero = true;
     pos = 0;
     goal = 0;
     vel = 0;
@@ -908,7 +922,8 @@ export function mountFlexCarousel(container, options = {}) {
     let animating = false;
 
     if (resnap) {
-      goal = snapPoint(m, goal);
+      goal = snapToZero ? (m.centers[0] ?? 0) : snapPoint(m, goal);
+      snapToZero = false;
       pos = goal;
       vel = 0;
       resnap = false;
@@ -923,7 +938,8 @@ export function mountFlexCarousel(container, options = {}) {
     if (!introState.running && !introState.done) {
       const allSettled = slots.every((slot) => slot.loaded || slot.failed);
       if (allSettled || now - introState.readyAt > 3500) {
-        goal = snapPoint(m, goal);
+        goal = snapToZero ? (m.centers[0] ?? 0) : snapPoint(m, goal);
+        snapToZero = false;
         pos = goal;
         beginIntro(s, m);
       }
@@ -1101,8 +1117,9 @@ export function mountFlexCarousel(container, options = {}) {
             }
           }
           const cw = w * scale;
+          const ch = (m.heights ? m.heights[i] : cardH) * scale;
           if (alpha <= 0.001 || x + cw / 2 < -40 || x - cw / 2 > width + 40) continue;
-          draws.push({ i, rel, x, y: homeY + (fx ? fx.y : 0), cw, ch: cardH * scale, alpha });
+          draws.push({ i, rel, x, y: homeY + (fx ? fx.y : 0), cw, ch, alpha });
         }
       }
       draws.sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel));
@@ -1275,7 +1292,7 @@ export function mountFlexCarousel(container, options = {}) {
     const [x, y] = localPoint(e);
     const hit = instances.find((inst) => x >= inst.x0 && x <= inst.x1 && y >= inst.y0 && y <= inst.y1);
     if (!hit) return;
-    if (hit.index === activeIndex && Math.abs(goal - pos) < 2) {
+    if (hit.index === activeIndex && Math.abs(goal - pos) < 14) {
       callbacks.onSelect?.(hit.index, items[hit.index]);
       if (s.focusOnClick) openFocus(hit.index);
     } else {
