@@ -343,13 +343,16 @@
   inset: calc(5px * var(--folder-scale));
   overflow: hidden;
   border-radius: calc(3px * var(--folder-scale));
+  background: #0d060c;
 }
 
 .folder-photo img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #0d060c;
   pointer-events: none;
   -webkit-user-drag: none;
 }
