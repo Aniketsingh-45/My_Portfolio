@@ -47,6 +47,13 @@ export default class TargetCursor {
     this.targetCornerPositions = null;
     this.mouseX = window.innerWidth / 2;
     this.mouseY = window.innerHeight / 2;
+    this.cachedOffset = { x: 0, y: 0 };
+    this.cornerPos = [
+      { x: -18, y: -18 },
+      { x: 6, y: -18 },
+      { x: 6, y: 6 },
+      { x: -18, y: 6 }
+    ];
 
     this.createElements();
     this.init();
@@ -55,11 +62,12 @@ export default class TargetCursor {
   checkMobile() {
     if (typeof window === 'undefined') return false;
     const hasTouchScreen = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    const isSmallScreen = window.innerWidth <= 768;
+    const isCoarsePointer = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
+    const isSmallScreen = window.innerWidth <= 900;
     const userAgent = navigator.userAgent || navigator.vendor || window.opera;
     const mobileRegex = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i;
     const isMobileUserAgent = mobileRegex.test(userAgent.toLowerCase());
-    return (hasTouchScreen && isSmallScreen) || isMobileUserAgent;
+    return isCoarsePointer || (hasTouchScreen && isSmallScreen) || isMobileUserAgent;
   }
 
   createElements() {
@@ -102,7 +110,7 @@ export default class TargetCursor {
       document.body.style.cursor = 'none';
     }
 
-    const { x: offsetX, y: offsetY } = getContainingBlockOffset(this.containingBlock);
+    const { x: offsetX, y: offsetY } = this.cachedOffset || { x: 0, y: 0 };
     if (this.quickX && this.quickY) {
       this.quickX(this.mouseX - offsetX);
       this.quickY(this.mouseY - offsetY);
@@ -132,7 +140,7 @@ export default class TargetCursor {
       this.wrapper.style.opacity = '1';
     }
 
-    const { x: offsetX, y: offsetY } = getContainingBlockOffset(this.containingBlock);
+    const { x: offsetX, y: offsetY } = this.cachedOffset || { x: 0, y: 0 };
 
     // Instant zero-lag tracking via GSAP quickSetter (no object allocation, preserves scale/rotation)
     if (this.quickX && this.quickY) {
@@ -177,7 +185,8 @@ export default class TargetCursor {
     window.__syncTargetCursor = () => this.syncReadyState();
 
     this.containingBlock = getContainingBlock(this.wrapper);
-    const getOffset = () => getContainingBlockOffset(this.containingBlock);
+    this.cachedOffset = getContainingBlockOffset(this.containingBlock);
+    const getOffset = () => this.cachedOffset;
 
     this.activeTarget = null;
     this.currentLeaveHandler = null;
@@ -192,31 +201,34 @@ export default class TargetCursor {
     });
     this.quickX = gsap.quickSetter(this.wrapper, 'x', 'px');
     this.quickY = gsap.quickSetter(this.wrapper, 'y', 'px');
+    this.cornerSetters = this.corners.map(c => ({
+      x: gsap.quickSetter(c, 'x', 'px'),
+      y: gsap.quickSetter(c, 'y', 'px')
+    }));
     this.activeTargetRect = null;
 
     this.startSpin();
 
-    // 60fps corner position update when hovering over target
+    // 60fps corner position update when hovering over target (numeric state, 0 getProperty reads)
     this.tickerFn = () => {
       if (!this.targetCornerPositions || !this.wrapper || !this.corners.length) return;
       const strength = this.activeStrength.current;
       if (strength === 0) return;
 
-      const cursorX = gsap.getProperty(this.wrapper, 'x');
-      const cursorY = gsap.getProperty(this.wrapper, 'y');
+      const cursorX = this.mouseX - this.cachedOffset.x;
+      const cursorY = this.mouseY - this.cachedOffset.y;
 
-      this.corners.forEach((corner, i) => {
-        const currentX = gsap.getProperty(corner, 'x');
-        const currentY = gsap.getProperty(corner, 'y');
-
+      for (let i = 0; i < this.corners.length; i++) {
+        const cur = this.cornerPos[i];
         const targetX = this.targetCornerPositions[i].x - cursorX;
         const targetY = this.targetCornerPositions[i].y - cursorY;
 
-        const finalX = currentX + (targetX - currentX) * strength;
-        const finalY = currentY + (targetY - currentY) * strength;
+        cur.x += (targetX - cur.x) * strength;
+        cur.y += (targetY - cur.y) * strength;
 
-        gsap.set(corner, { x: finalX, y: finalY });
-      });
+        this.cornerSetters[i].x(cur.x);
+        this.cornerSetters[i].y(cur.y);
+      }
     };
 
     this.moveHandler = e => this.moveCursor(e.clientX, e.clientY);
@@ -313,6 +325,7 @@ export default class TargetCursor {
         ];
 
         this.corners.forEach((corner, index) => {
+          this.cornerPos[index] = { x: positions[index].x, y: positions[index].y };
           gsap.to(corner, {
             x: positions[index].x,
             y: positions[index].y,
@@ -336,6 +349,7 @@ export default class TargetCursor {
 
     this.resizeHandler = () => {
       this.containingBlock = getContainingBlock(this.wrapper);
+      this.cachedOffset = getContainingBlockOffset(this.containingBlock);
     };
     window.addEventListener('resize', this.resizeHandler, { passive: true });
   }
