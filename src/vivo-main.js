@@ -8,21 +8,10 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import TargetCursor from './TargetCursor.js';
 import BubbleMenu from './BubbleMenu.js';
-import InteractiveParticles from './InteractiveParticles.js';
 import { mountProfileCard } from './ProfileCard.js';
 import { initBorderGlow } from './BorderGlow.js';
-import { initGithubFetch } from './GithubFetch.js';
 import { initVengenceMusicPlayer } from './js/music-player.js';
 import { CinematicIntro } from './CinematicIntro.js';
-import {
-  initDevBackdrop,
-  initDevFeatures,
-  initSkillsUniverse,
-  initSkillPhysicsPile,
-  initJourneyTimeline,
-  initProjectsVault,
-  initFinaleCurtain
-} from './CinematicScenes.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -52,7 +41,11 @@ let currentFrame = 0;
 let belowFoldInitialized = false;
 let musicPlayerInitialized = false;
 let heroTimeline = null;
+let bubbleMenu = null;
+let preBootStarted = false;
 let scrollPreloadStarted = false;
+let isActivelyScrolling = false;
+let scrollIdleTimer = null;
 
 // ─── ELEMENTS ──────────────────────────────────────────────────
 const preloaderEl = document.getElementById('preloader');
@@ -71,8 +64,15 @@ function preloadFrameZero() {
   firstImg.src = framePath(1);
   firstImg.onload = () => {
     images[0] = firstImg;
-    resizeCanvas();
-    drawFrame(0);
+    const paint = () => {
+      resizeCanvas();
+      drawFrame(0);
+    };
+    if (typeof firstImg.decode === 'function') {
+      firstImg.decode().then(paint).catch(paint);
+    } else {
+      paint();
+    }
   };
 }
 
@@ -80,48 +80,57 @@ function preloadRemainingFrames() {
   if (scrollPreloadStarted) return;
   scrollPreloadStarted = true;
 
-  const BATCH_SIZE = 3;
-  let nextIdx = 1;
+  // Coarse-to-fine order so scrubbing has nearby keyframes quickly without stalling scroll
+  const order = [];
+  for (let offset = 0; offset < 4; offset++) {
+    for (let i = 1 + offset; i < TOTAL_FRAMES; i += 4) {
+      order.push(i);
+    }
+  }
+
+  let cursor = 0;
+  const markNativeScroll = () => {
+    isActivelyScrolling = true;
+    clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 220);
+  };
+  window.addEventListener('scroll', markNativeScroll, { passive: true });
 
   const scheduleNext = (fn) => {
     if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(fn, { timeout: 220 });
+      window.requestIdleCallback(fn, { timeout: 600 });
     } else {
-      setTimeout(fn, 70);
+      setTimeout(fn, 140);
     }
   };
 
-  const loadBatch = () => {
-    if (nextIdx >= TOTAL_FRAMES) return;
-    const end = Math.min(nextIdx + BATCH_SIZE, TOTAL_FRAMES);
-    let pending = end - nextIdx;
+  const loadOne = () => {
+    if (cursor >= order.length) {
+      window.removeEventListener('scroll', markNativeScroll);
+      return;
+    }
+    const vaultOpen = document.getElementById('projects')?.dataset.vaultState === 'open';
+    if (isActivelyScrolling || vaultOpen || document.hidden) {
+      setTimeout(() => scheduleNext(loadOne), 280);
+      return;
+    }
 
-    const finishOne = (idx, img) => {
-      if (img) images[idx] = img;
-      pending--;
-      if (pending === 0) {
-        nextIdx = end;
-        scheduleNext(loadBatch);
-      }
-    };
-
-    for (let i = nextIdx; i < end; i++) {
-      const idx = i;
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => {
-        if (typeof img.decode === 'function') {
-          img.decode().catch(() => {}).finally(() => finishOne(idx, img));
-        } else {
-          finishOne(idx, img);
-        }
+    const idx = order[cursor++];
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      const done = () => {
+        images[idx] = img;
+        scheduleNext(loadOne);
       };
-      img.onerror = () => finishOne(idx, null);
-      img.src = framePath(idx + 1);
-    }
+      if (typeof img.decode === 'function') img.decode().then(done).catch(done);
+      else done();
+    };
+    img.onerror = () => scheduleNext(loadOne);
+    img.src = framePath(idx + 1);
   };
 
-  scheduleNext(loadBatch);
+  scheduleNext(loadOne);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -133,29 +142,55 @@ function initCinematicIntro() {
   const mainContent = document.querySelector('main');
   const navContent = document.querySelector('nav');
   const heroContent = document.querySelector('#hero');
-  if (mainContent) mainContent.style.opacity = '0';
-  if (navContent) navContent.style.opacity = '0';
-  if (heroContent) heroContent.style.opacity = '0';
+  [mainContent, navContent, heroContent].forEach(el => {
+    if (el) {
+      el.style.opacity = '0';
+      el.style.visibility = 'hidden';
+    }
+  });
 
+  resizeCanvas();
   preloadFrameZero();
   initHeroAndNav();
+  if (bubbleMenu?.container) {
+    bubbleMenu.container.style.opacity = '0';
+    bubbleMenu.container.style.visibility = 'hidden';
+  }
 
-  // Warm music player artwork during PORTFOLIO hold (~1.6s) without double-binding listeners
+  // Only lock hero pin & start async GitHub/player prep inside calm HOLD_PORTFOLIO (zero heavy GL/Physics)
+  const lockHeroPinQuietly = () => {
+    if (preBootStarted) return;
+    preBootStarted = true;
+    ensureHeroPinTrigger();
+    ScrollTrigger.refresh();
+  };
+
+  setTimeout(() => {
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(lockHeroPinQuietly).catch(lockHeroPinQuietly);
+    } else {
+      lockHeroPinQuietly();
+    }
+  }, 1250);
+
   setTimeout(() => {
     if (!musicPlayerInitialized) {
       musicPlayerInitialized = true;
       initVengenceMusicPlayer();
     }
-  }, 1600);
+  }, 1550);
 
   const revealHeroImmediately = () => {
+    if (!preBootStarted) lockHeroPinQuietly();
+
     resizeCanvas();
     drawFrame(0);
 
-    [mainContent, navContent, heroContent].forEach(el => {
+    [mainContent, navContent, heroContent, bubbleMenu?.container].forEach(el => {
       if (el) {
         el.style.transition = '';
         el.style.opacity = '';
+        el.style.visibility = '';
       }
     });
 
@@ -167,15 +202,17 @@ function initCinematicIntro() {
 
   const staggerBelowFoldBoot = () => {
     document.body.style.overflow = '';
+    lenis.resize?.();
     window.__syncTargetCursor?.();
-    requestAnimationFrame(() => {
+    const bootIdle = () => {
       initBelowFoldFeatures();
-      lenis.resize?.();
-      setTimeout(() => {
-        ScrollTrigger.refresh();
-        preloadRemainingFrames();
-      }, 210);
-    });
+      preloadRemainingFrames();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(bootIdle, { timeout: 220 });
+    } else {
+      requestAnimationFrame(bootIdle);
+    }
   };
 
   if (!preloaderEl) {
@@ -291,6 +328,9 @@ function updateFrame(scrollY = window.scrollY) {
 }
 
 lenis.on('scroll', (e) => {
+  isActivelyScrolling = true;
+  clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 180);
   updateFrame(e.scroll);
 });
 
@@ -310,17 +350,54 @@ new TargetCursor({
 //  HERO & NAVBAR (Lightweight, ready before preloader fades)
 // ═══════════════════════════════════════════════════════════════
 function initHeroAndNav() {
-  if (navbar) {
-    let lastY = 0;
-    let isScrolled = false;
-    let isNavHidden = false;
-    lenis.on('scroll', (e) => {
-      const y = e.scroll;
-      const nextScrolled = y > 60;
-      if (nextScrolled !== isScrolled) {
-        isScrolled = nextScrolled;
-        navbar.classList.toggle('scrolled', isScrolled);
-      }
+  if (!bubbleMenu) {
+    const navItems = [
+      { label: 'About', href: '#about', rotation: -8, hoverStyles: { bgColor: '#00ffff', textColor: '#111' } },
+      { label: 'Experience', href: '#experience', rotation: 8, hoverStyles: { bgColor: '#ff00ff', textColor: '#fff' } },
+      { label: 'Skills', href: '#skills', rotation: 8, hoverStyles: { bgColor: '#8a2be2', textColor: '#fff' } },
+      { label: 'Process', href: '#workflow', rotation: 8, hoverStyles: { bgColor: '#00bfff', textColor: '#fff' } },
+      { label: 'Vault', href: '#projects', rotation: 8, hoverStyles: { bgColor: '#ff1493', textColor: '#fff' } },
+      { label: 'Contact', href: '#contact', rotation: -8, hoverStyles: { bgColor: '#39ff14', textColor: '#111' } }
+    ];
+
+    bubbleMenu = new BubbleMenu({
+      logo: 'A<span class="dot" style="color: #00ffff">.</span>S',
+      items: navItems,
+      menuBg: '#111',
+      menuContentColor: '#fff',
+      useFixedPosition: true,
+    });
+
+    bubbleMenu.bubbles?.forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const href = link.getAttribute('href');
+        if (!href || !href.startsWith('#') || href === '#') return;
+        const target = document.querySelector(href);
+        if (!target) return;
+        e.preventDefault();
+        setTimeout(() => {
+          document.body.style.overflow = '';
+          lenis.scrollTo(target, { offset: -80 });
+        }, 220);
+      });
+    });
+  }
+
+  let lastY = window.scrollY || 0;
+  let isScrolled = lastY > 60;
+  let isNavHidden = false;
+  if (navbar) navbar.classList.toggle('scrolled', isScrolled);
+  if (bubbleMenu?.nav) bubbleMenu.nav.classList.toggle('scrolled', isScrolled);
+
+  lenis.on('scroll', (e) => {
+    const y = e.scroll;
+    const nextScrolled = y > 60;
+    if (nextScrolled !== isScrolled) {
+      isScrolled = nextScrolled;
+      if (navbar) navbar.classList.toggle('scrolled', isScrolled);
+      if (bubbleMenu?.nav) bubbleMenu.nav.classList.toggle('scrolled', isScrolled);
+    }
+    if (navbar) {
       if (y > 100) {
         if (y > lastY + 8 && !isNavHidden) {
           isNavHidden = true;
@@ -333,9 +410,9 @@ function initHeroAndNav() {
         isNavHidden = false;
         navbar.classList.remove('hidden');
       }
-      lastY = y;
-    });
-  }
+    }
+    lastY = y;
+  });
 
   document.querySelectorAll('a[href^="#"]').forEach(link => {
     link.addEventListener('click', e => {
@@ -373,6 +450,17 @@ function initHeroAndNav() {
   initButtonGlow();
 }
 
+function ensureHeroPinTrigger() {
+  if (heroPinTrigger) return;
+  heroPinTrigger = ScrollTrigger.create({
+    trigger: '#hero',
+    start: 'top top',
+    end: () => '+=' + Math.round(window.innerHeight * 0.95),
+    pin: true,
+    pinSpacing: true
+  });
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  BELOW-FOLD PORTFOLIO FEATURES (Initialized cleanly after intro)
 // ═══════════════════════════════════════════════════════════════
@@ -387,67 +475,28 @@ function initBelowFoldFeatures() {
     scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 1 }
   });
 
-  // BubbleMenu Navigation (Mobile Only)
-  const navItems = [
-    { label: 'About', href: '#about', rotation: -8, hoverStyles: { bgColor: '#00ffff', textColor: '#111' } },
-    { label: 'Experience', href: '#experience', rotation: 8, hoverStyles: { bgColor: '#ff00ff', textColor: '#fff' } },
-    { label: 'Skills', href: '#skills', rotation: 8, hoverStyles: { bgColor: '#8a2be2', textColor: '#fff' } },
-    { label: 'Process', href: '#workflow', rotation: 8, hoverStyles: { bgColor: '#00bfff', textColor: '#fff' } },
-    { label: 'Vault', href: '#projects', rotation: 8, hoverStyles: { bgColor: '#ff1493', textColor: '#fff' } },
-    { label: 'Contact', href: '#contact', rotation: -8, hoverStyles: { bgColor: '#39ff14', textColor: '#111' } }
-  ];
-
-  const bubbleMenu = new BubbleMenu({
-    logo: 'A<span class="dot" style="color: #00ffff">.</span>S',
-    items: navItems,
-    menuBg: '#111',
-    menuContentColor: '#fff',
-    useFixedPosition: true,
-  });
-
-  bubbleMenu.bubbles?.forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const href = link.getAttribute('href');
-      if (!href || !href.startsWith('#') || href === '#') return;
-      const target = document.querySelector(href);
-      if (!target) return;
-      e.preventDefault();
-      setTimeout(() => {
-        document.body.style.overflow = '';
-        lenis.scrollTo(target, { offset: -80 });
-      }, 220);
-    });
-  });
-
-  // Pin Hero section tightly so all 192 Vivo frames play fast & finish in-frame before fading out
-  heroPinTrigger = ScrollTrigger.create({
-    trigger: '#hero',
-    start: 'top top',
-    end: () => '+=' + Math.round(window.innerHeight * 0.95),
-    pin: true,
-    pinSpacing: true
-  });
+  ensureHeroPinTrigger();
 
   // Editorial filmic mask wipe on section headings
   gsap.utils.toArray('.section-title').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, y: 28, clipPath: 'inset(0 0 100% 0)' },
+      { opacity: 0, y: 18, clipPath: 'inset(0 0 100% 0)' },
       {
-        opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.95, ease: 'power4.out',
-        clearProps: 'clipPath',
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+        opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.65, ease: 'power3.out',
+        clearProps: 'transform,clipPath',
+        scrollTrigger: { trigger: el, start: 'top 95%', once: true }
       }
     );
   });
 
-  // Section eyebrows slide subtly into view
+  // Section eyebrows slide horizontally without inheriting .reveal-up vertical drop
   gsap.utils.toArray('.section-eyebrow').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, x: -18 },
+      { opacity: 0, x: -14, y: 0 },
       {
-        opacity: 1, x: 0, duration: 0.7, ease: 'expo.out',
+        opacity: 1, x: 0, y: 0, duration: 0.55, ease: 'expo.out',
         clearProps: 'transform,willChange',
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 95%', once: true }
       }
     );
   });
@@ -456,10 +505,11 @@ function initBelowFoldFeatures() {
   const aboutParagraphs = gsap.utils.toArray('#about .about-text p');
   if (aboutParagraphs.length) {
     gsap.fromTo(aboutParagraphs,
-      { opacity: 0, y: 22 },
+      { opacity: 0, y: 16 },
       {
-        opacity: 1, y: 0, duration: 0.8, stagger: 0.14, ease: 'power3.out',
-        scrollTrigger: { trigger: '#about .about-text', start: 'top 85%', once: true }
+        opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '#about .about-text', start: 'top 94%', once: true }
       }
     );
   }
@@ -493,22 +543,22 @@ function initBelowFoldFeatures() {
     });
   }
 
-  // Generic fade-up elements (clear transform & will-change after reveal)
-  gsap.set('.reveal-up:not(#about .about-text p)', { opacity: 0, y: 36 });
-  ScrollTrigger.batch('.reveal-up:not(#about .about-text p)', {
-    start: 'top 92%', once: true,
+  // Generic fade-up elements (exclude .section-eyebrow so eyebrows never shift onto headings)
+  gsap.set('.reveal-up:not(#about .about-text p):not(.section-eyebrow)', { opacity: 0, y: 20 });
+  ScrollTrigger.batch('.reveal-up:not(#about .about-text p):not(.section-eyebrow)', {
+    start: 'top 95%', once: true,
     onEnter: batch => gsap.to(batch, {
-      opacity: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out',
+      opacity: 1, y: 0, duration: 0.58, stagger: 0.05, ease: 'power3.out',
       clearProps: 'transform,willChange'
     })
   });
 
   // About facts & focus staggered crystal reveal
-  gsap.set('.fact-card, .focus-card', { opacity: 0, y: 28, scale: 0.98 });
+  gsap.set('.fact-card, .focus-card', { opacity: 0, y: 18, scale: 0.99 });
   ScrollTrigger.batch('.fact-card, .focus-card', {
-    start: 'top 92%', once: true,
+    start: 'top 96%', once: true,
     onEnter: batch => gsap.to(batch, {
-      opacity: 1, y: 0, scale: 1, duration: 0.72, stagger: 0.06, ease: 'power3.out',
+      opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.04, ease: 'power3.out',
       clearProps: 'transform'
     })
   });
@@ -519,16 +569,16 @@ function initBelowFoldFeatures() {
     gsap.fromTo('#workflow .workflow-rail-fill',
       { scaleX: 0 },
       {
-        scaleX: 1, duration: 1.1, ease: 'power3.out',
-        scrollTrigger: { trigger: '#workflow', start: 'top 84%', once: true }
+        scaleX: 1, duration: 0.85, ease: 'power3.out',
+        scrollTrigger: { trigger: '#workflow', start: 'top 92%', once: true }
       }
     );
     gsap.fromTo(workflowCards,
-      { opacity: 0, y: 36, scale: 0.97 },
+      { opacity: 0, y: 22, scale: 0.98 },
       {
-        opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.11, ease: 'power3.out',
+        opacity: 1, y: 0, scale: 1, duration: 0.58, stagger: 0.08, ease: 'power3.out',
         clearProps: 'transform',
-        scrollTrigger: { trigger: '#workflow', start: 'top 82%', once: true }
+        scrollTrigger: { trigger: '#workflow', start: 'top 92%', once: true }
       }
     );
   }
@@ -537,11 +587,11 @@ function initBelowFoldFeatures() {
   const currentCards = gsap.utils.toArray('#current-doing .current-card');
   if (currentCards.length) {
     gsap.fromTo(currentCards,
-      { opacity: 0, y: 40, scale: 0.97 },
+      { opacity: 0, y: 22, scale: 0.98 },
       {
-        opacity: 1, y: 0, scale: 1, duration: 0.85, stagger: 0.13, ease: 'power3.out',
+        opacity: 1, y: 0, scale: 1, duration: 0.58, stagger: 0.08, ease: 'power3.out',
         clearProps: 'transform',
-        scrollTrigger: { trigger: '#current-doing', start: 'top 84%', once: true }
+        scrollTrigger: { trigger: '#current-doing', start: 'top 92%', once: true }
       }
     );
     document.querySelectorAll('#current-doing .progress-fill').forEach((bar, i) => {
@@ -581,13 +631,13 @@ function initBelowFoldFeatures() {
   });
 
   // Experience (#experience): sequential left-to-right 3D reveal synced to timeline ribbon
-  gsap.utils.toArray('.timeline-content').forEach((el, i) => {
+  gsap.utils.toArray('.timeline-content').forEach((el) => {
     gsap.fromTo(el,
-      { opacity: 0, y: 42, scale: 0.97 },
+      { opacity: 0, y: 24, scale: 0.98 },
       {
-        opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'power3.out', delay: i * 0.14,
+        opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out',
         clearProps: 'transform',
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 94%', once: true }
       }
     );
   });
@@ -736,46 +786,105 @@ function initBelowFoldFeatures() {
     musicPlayerInitialized = true;
     initVengenceMusicPlayer();
   }
-  initDevBackdrop();
-  initDevFeatures(lenis);
   initCreepyEyes();
   initEasterEgg();
 
-  // Slice 2 (next frames): Vault DOM + modals + glow + contact popovers
-  setTimeout(() => {
-    initProjectsVault(lenis);
+  const scheduleIdle = (fn, delay = 0) => {
+    setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(fn, { timeout: 260 });
+      } else {
+        requestAnimationFrame(fn);
+      }
+    }, delay);
+  };
+
+  let scenesPromise = null;
+  const getScenes = () => {
+    if (!scenesPromise) scenesPromise = import('./CinematicScenes.js');
+    return scenesPromise;
+  };
+
+  // Micro-slice 1 (~30ms): Backdrop & core UI polish (zero blocking)
+  scheduleIdle(async () => {
+    const scenes = await getScenes();
+    scenes.initDevBackdrop();
+    scenes.initDevFeatures(lenis);
     initProjectSliders();
     initProjectModal();
     initBorderGlow();
     initContactMorphing();
-  }, 32);
+  }, 24);
 
-  // Slice 3: Heavy physics, orbiting universe, timeline, finale smoke & GitHub telemetry
-  setTimeout(() => {
-    initSkillsUniverse();
-    initSkillPhysicsPile();
-    initJourneyTimeline();
-    initFinaleCurtain();
-    initGithubFetch();
+  // Micro-slice 2 (~80ms): Vault doors & carousel
+  scheduleIdle(async () => {
+    const scenes = await getScenes();
+    scenes.initProjectsVault(lenis);
+  }, 85);
 
-    // Initialize footer InteractiveParticles lazily when near viewport so startup stays 60fps
-    const particleContainer = document.getElementById('portrait-particle-container');
-    if (particleContainer) {
-      let particlesLoaded = false;
-      const initFooterParticles = () => {
-        if (particlesLoaded) return;
-        particlesLoaded = true;
-        new InteractiveParticles('portrait-particle-container', './profile.jpg');
-      };
-      const obs = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting) {
-          obs.disconnect();
-          initFooterParticles();
-        }
-      }, { rootMargin: '900px' });
-      obs.observe(particleContainer);
-    }
-  }, 76);
+  // Micro-slice 3 (~140ms): Skills orbit, timeline, finale, and live GitHub telemetry
+  scheduleIdle(async () => {
+    const scenes = await getScenes();
+    scenes.initSkillsUniverse();
+    scenes.initJourneyTimeline();
+    scenes.initFinaleCurtain();
+    const { initGithubFetch } = await import('./GithubFetch.js');
+    await initGithubFetch();
+    ScrollTrigger.refresh();
+  }, 150);
+
+  // Micro-slice 4 (~260ms): Matter.js skill pile lazy load
+  scheduleIdle(async () => {
+    const scenes = await getScenes();
+    await scenes.initSkillPhysicsPile();
+  }, 260);
+
+  // Micro-slice 5 (~480ms idle after exit): Pre-compile Footer HalftoneReveal WebGL2 cleanly while idle
+  // so scrolling down through #contact -> #site-footer experiences 0ms shader compile pause.
+  const portraitContainer = document.getElementById('portrait-particle-container');
+  if (portraitContainer) {
+    let halftoneLoaded = false;
+    const initFooterHalftone = async () => {
+      if (halftoneLoaded) return;
+      halftoneLoaded = true;
+      const { mountHalftoneReveal } = await import('./HalftoneReveal.js');
+      mountHalftoneReveal(portraitContainer, {
+        src: './profile.jpg',
+        fit: 'cover',
+        mode: 'duotone',
+        shape: 'dot',
+        cellSize: 6,
+        angle: 45,
+        inkColor: '#f4f1ea',
+        accentColor: '#ff2d55',
+        paperColor: '#050008',
+        contrast: 1.15,
+        revealRadius: 155,
+        softness: 0.6,
+        linger: 1.2,
+        wander: true,
+        clickBurst: true,
+        intro: true
+      });
+    };
+    const obs = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        obs.disconnect();
+        initFooterHalftone();
+      }
+    }, { rootMargin: '1100px' });
+    obs.observe(portraitContainer);
+    const tryIdleHalftone = () => {
+      if (halftoneLoaded) return;
+      if (isActivelyScrolling) {
+        scheduleIdle(tryIdleHalftone, 300);
+        return;
+      }
+      obs.disconnect();
+      initFooterHalftone();
+    };
+    scheduleIdle(tryIdleHalftone, 520);
+  }
 }
 
 function initCreepyEyes() {
@@ -857,9 +966,21 @@ function initProjectSliders() {
 // ═══════════════════════════════════════════════════════════════
 //  CONTACT & LINKEDIN MORPHING POPOVERS
 // ═══════════════════════════════════════════════════════════════
-function createMorphPopover({ triggerBtn, popover, contentEl, closeBtn, openPadding = '32px', onBeforeOpen }) {
+function createMorphPopover({ triggerBtn, dockCloseBtn, popover, contentEl, closeBtns = [], openPadding = '32px', onBeforeOpen }) {
   if (!triggerBtn || !popover || !contentEl) return null;
   let isOpen = false;
+
+  const showTriggerSlot = () => {
+    dockCloseBtn?.classList.remove('is-visible');
+    triggerBtn.style.opacity = '1';
+    triggerBtn.style.pointerEvents = 'auto';
+  };
+
+  const showCloseSlot = () => {
+    triggerBtn.style.opacity = '0';
+    triggerBtn.style.pointerEvents = 'none';
+    dockCloseBtn?.classList.add('is-visible');
+  };
 
   const open = () => {
     if (isOpen) return;
@@ -869,8 +990,7 @@ function createMorphPopover({ triggerBtn, popover, contentEl, closeBtn, openPadd
     const btnRect = triggerBtn.getBoundingClientRect();
     const initialWidth = btnRect.width || 190;
 
-    triggerBtn.style.opacity = '0';
-    triggerBtn.style.pointerEvents = 'none';
+    showCloseSlot();
 
     popover.classList.remove('contact-popover-hidden');
     gsap.set(popover, { height: 'auto', padding: openPadding, width: '100%', left: 'auto', right: 0 });
@@ -909,20 +1029,19 @@ function createMorphPopover({ triggerBtn, popover, contentEl, closeBtn, openPadd
     if (immediate || window.innerWidth <= 480) {
       gsap.set(contentEl, { opacity: 0 });
       popover.classList.add('contact-popover-hidden');
-      triggerBtn.style.opacity = '1';
-      triggerBtn.style.pointerEvents = 'auto';
+      showTriggerSlot();
       return;
     }
 
-    const btnRect = triggerBtn.getBoundingClientRect();
-    const initialWidth = btnRect.width || 190;
+    const slotRect = (dockCloseBtn || triggerBtn).getBoundingClientRect();
+    const initialWidth = slotRect.width || 190;
     const currentHeight = popover.offsetHeight;
 
     gsap.to(contentEl, { opacity: 0, duration: 0.18 });
     gsap.fromTo(popover,
       { height: currentHeight, width: '100%', padding: openPadding },
       {
-        height: btnRect.height || 56,
+        height: slotRect.height || 56,
         width: initialWidth,
         padding: 0,
         borderRadius: '16px',
@@ -930,15 +1049,15 @@ function createMorphPopover({ triggerBtn, popover, contentEl, closeBtn, openPadd
         ease: 'power3.inOut',
         onComplete: () => {
           popover.classList.add('contact-popover-hidden');
-          triggerBtn.style.opacity = '1';
-          triggerBtn.style.pointerEvents = 'auto';
+          showTriggerSlot();
         }
       }
     );
   };
 
   triggerBtn.addEventListener('click', open);
-  closeBtn?.addEventListener('click', () => close(false));
+  dockCloseBtn?.addEventListener('click', () => close(false));
+  closeBtns.filter(Boolean).forEach((btn) => btn.addEventListener('click', () => close(false)));
 
   return { open, close, isOpen: () => isOpen };
 }
@@ -952,18 +1071,20 @@ function initContactMorphing() {
 
   contactCtrl = createMorphPopover({
     triggerBtn: document.getElementById('contact-trigger-btn'),
+    dockCloseBtn: document.getElementById('contact-dock-close-btn'),
     popover: document.getElementById('contact-popover'),
     contentEl: form,
-    closeBtn: document.getElementById('contact-close-btn'),
+    closeBtns: [document.getElementById('contact-close-btn'), document.getElementById('contact-close-x')],
     openPadding: '32px',
     onBeforeOpen: () => linkedinCtrl?.close(true)
   });
 
   linkedinCtrl = createMorphPopover({
     triggerBtn: document.getElementById('linkedin-trigger-btn'),
+    dockCloseBtn: document.getElementById('linkedin-dock-close-btn'),
     popover: document.getElementById('linkedin-popover'),
     contentEl: document.getElementById('linkedin-connect-card'),
-    closeBtn: document.getElementById('linkedin-close-btn'),
+    closeBtns: [document.getElementById('linkedin-close-btn')],
     openPadding: '0px',
     onBeforeOpen: () => contactCtrl?.close(true)
   });
@@ -976,7 +1097,6 @@ function initContactMorphing() {
   });
 
   const closePopover = () => contactCtrl?.close(false);
-  document.getElementById('contact-close-x')?.addEventListener('click', closePopover);
 
   // Interactive quick-topic selector chips inside #contact-form
   const topicBtns = form.querySelectorAll('.msg-topic-chip');
