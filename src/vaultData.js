@@ -33,8 +33,8 @@ export const WEBSITE_SHOWCASE_DATA = [
     description: 'Independently built and actively maintained streaming experience with Firebase real-time auth, dynamic track catalog management, and crisp dark playback UI.',
     tags: ['Firebase', 'Auth', 'Streaming', 'Production'],
     accent: '#ff2d55',
-    coverKind: 'equalizer',
-    screenshot: null,
+    coverKind: 'browser',
+    screenshot: './websites/sur-vibe.jpg',
     logo: './websites/logos/sur-vibe.ico',
     iconSvg: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13" stroke="#ff2d55" stroke-width="1.7"/><circle cx="6" cy="18" r="3" fill="rgba(255,45,85,0.28)" stroke="#ff9db4" stroke-width="1.6"/><circle cx="16" cy="16" r="3" fill="rgba(255,45,85,0.28)" stroke="#ff2d55" stroke-width="1.6"/></svg>`
   },
