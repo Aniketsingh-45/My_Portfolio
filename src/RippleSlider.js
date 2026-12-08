@@ -77,6 +77,9 @@ export default class RippleSlider {
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     this.renderer.setSize(this.width, this.height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
     this.container.appendChild(this.renderer.domElement);
 
     this.renderer.domElement.style.cursor = 'pointer';
@@ -115,6 +118,10 @@ export default class RippleSlider {
     this.observer.observe(this.container);
 
     window.addEventListener('resize', this._boundResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this._resizeObs = new ResizeObserver(() => this.onResize());
+      this._resizeObs.observe(this.container);
+    }
   }
 
   async loadRemainingTextures(startIdx) {
@@ -198,10 +205,13 @@ export default class RippleSlider {
 
   onResize() {
     if (!this.container || !this.renderer) return;
-    this.width = this.container.offsetWidth || 600;
-    this.height = this.container.offsetHeight || 400;
+    const nextW = this.container.offsetWidth;
+    const nextH = this.container.offsetHeight;
+    if (!nextW || !nextH) return;
+    this.width = nextW;
+    this.height = nextH;
 
-    this.renderer.setSize(this.width, this.height);
+    this.renderer.setSize(this.width, this.height, false);
 
     this.camera.left = this.width / -2;
     this.camera.right = this.width / 2;
@@ -232,6 +242,7 @@ export default class RippleSlider {
 
   destroy() {
     window.removeEventListener('resize', this._boundResize);
+    if (this._resizeObs) this._resizeObs.disconnect();
     if (this.observer) this.observer.disconnect();
     if (this._rafId) cancelAnimationFrame(this._rafId);
     if (this.container && this.renderer) {
