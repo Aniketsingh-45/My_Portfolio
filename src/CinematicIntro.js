@@ -405,8 +405,8 @@ export class CinematicIntro {
 
     const imgData = offCtx.getImageData(0, 0, w, bandHeight).data;
     const coords = [];
-    // Crisp, fast sampling step (compact mobile gets finer 2.5px step so letters remain sharp)
-    const step = isCompact ? 2.5 : isMobile ? 3.2 : 3.4;
+    // Crisp, bold sampling step so letterforms stay sharp and high-contrast
+    const step = isCompact ? 2.2 : isMobile ? 2.7 : 2.9;
 
     let splitX = w / 2;
     if (!isPortfolio) {
@@ -416,8 +416,8 @@ export class CinematicIntro {
       splitX = startX + aniketWidth + (fittedSize * 0.15);
     }
 
-    // Same crisp particle jitter & density as PORTFOLIO
-    const jitter = 1.15;
+    // Crisp edge precision while preserving starry particle texture
+    const jitter = 0.85;
     for (let y = 0; y < bandHeight; y += step) {
       for (let x = 0; x < w; x += step) {
         const idx = (Math.floor(y) * w + Math.floor(x)) * 4;
@@ -535,14 +535,14 @@ export class CinematicIntro {
         goldKey: gc.key,
         nameColor: nc.hex,
         nameKey: nc.key,
-        dotSize: isCompact ? (Math.random() * 0.6 + 1.7) : (Math.random() * 0.8 + 2.4),
+        dotSize: isCompact ? (Math.random() * 0.55 + 1.85) : (Math.random() * 0.75 + 2.55),
         haloSize: isCompact ? (Math.random() * 2 + 4.8) : (Math.random() * 3 + 6),
         hasSparkleHalo,
         twinklePhase: Math.random() * Math.PI * 2,
         twinkleSpeed: Math.random() * 4.0 + 2.5,
         driftPhase: Math.random() * Math.PI * 2,
         driftFreq: Math.random() * 1.4 + 0.9,
-        driftAmp: Math.random() * 1.0 + 0.55,
+        driftAmp: Math.random() * 0.65 + 0.35,
         cx: 0,
         cy: 0
       });
@@ -558,7 +558,7 @@ export class CinematicIntro {
 
     // 0.00 - 0.18s: Quick crisp fade-in
     tl.to(this, {
-      particleAlpha: 0.90,
+      particleAlpha: 0.98,
       duration: TIMINGS.FADE_IN_END,
       ease: 'power2.out',
       onStart: () => { this.phase = 0; }
