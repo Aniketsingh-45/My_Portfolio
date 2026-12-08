@@ -1895,8 +1895,19 @@ nav#navbar.hidden {
 
 @media (max-width: 768px) {
   .cert-3d-wrapper {
-    flex-direction: column-reverse;
+    flex-direction: column;
     text-align: center;
+    gap: 20px;
+  }
+
+  .cert-3d-info {
+    flex: none;
+    width: 100%;
+    min-height: auto;
+  }
+
+  .cert-3d-tag-row {
+    justify-content: center;
   }
 }
 
@@ -6454,6 +6465,17 @@ main > .marquee-section.dark,
   }
 }
 
+@media (max-width: 768px) {
+  #workshop-panel-certificates .ripple-slider-container {
+    flex: none;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.42 / 1;
+    min-height: 210px;
+    max-height: 320px;
+  }
+}
+
 @media (max-width: 640px) {
   .vault-workshop-bar {
     padding: 12px 14px;
@@ -6464,7 +6486,12 @@ main > .marquee-section.dark,
   }
 
   #workshop-panel-certificates .ripple-slider-container {
-    height: 240px;
+    flex: none;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.42 / 1;
+    min-height: 195px;
+    max-height: 270px;
   }
 }
 
