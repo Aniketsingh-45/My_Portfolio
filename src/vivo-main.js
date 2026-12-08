@@ -543,22 +543,37 @@ function initBelowFoldFeatures() {
     });
   }
 
-  // Generic fade-up elements (exclude .section-eyebrow so eyebrows never shift onto headings)
-  gsap.set('.reveal-up:not(#about .about-text p):not(.section-eyebrow)', { opacity: 0, y: 20 });
-  ScrollTrigger.batch('.reveal-up:not(#about .about-text p):not(.section-eyebrow)', {
-    start: 'top 95%', once: true,
+  // Generic fade-up elements (pre-trigger 80px before entering viewport so tall mobile sections never lag)
+  gsap.set('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', { opacity: 0, y: 20 });
+  ScrollTrigger.batch('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', {
+    start: 'top bottom+=80', once: true,
     onEnter: batch => gsap.to(batch, {
-      opacity: 1, y: 0, duration: 0.58, stagger: 0.05, ease: 'power3.out',
+      opacity: 1, y: 0, duration: 0.55, stagger: 0.05, ease: 'power3.out',
       clearProps: 'transform,willChange'
     })
   });
 
+  // Trigger About profile visual with #about entry so tall mobile copy never leaves it hidden below fold
+  const aboutVisual = document.querySelector('#about .about-visual.reveal-up');
+  if (aboutVisual) {
+    gsap.set(aboutVisual, { opacity: 0, y: 20 });
+    ScrollTrigger.create({
+      trigger: '#about',
+      start: 'top 92%',
+      once: true,
+      onEnter: () => gsap.to(aboutVisual, {
+        opacity: 1, y: 0, duration: 0.65, delay: 0.12, ease: 'power3.out',
+        clearProps: 'transform,willChange'
+      })
+    });
+  }
+
   // About facts & focus staggered crystal reveal
   gsap.set('.fact-card, .focus-card', { opacity: 0, y: 18, scale: 0.99 });
   ScrollTrigger.batch('.fact-card, .focus-card', {
-    start: 'top 96%', once: true,
+    start: 'top bottom+=80', once: true,
     onEnter: batch => gsap.to(batch, {
-      opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.04, ease: 'power3.out',
+      opacity: 1, y: 0, scale: 1, duration: 0.52, stagger: 0.04, ease: 'power3.out',
       clearProps: 'transform'
     })
   });
