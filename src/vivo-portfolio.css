@@ -952,8 +952,7 @@ nav#navbar.hidden {
   position: absolute;
   bottom: 20px;
   left: 20px;
-  background: rgba(5, 0, 8, 0.92);
-  backdrop-filter: blur(16px);
+  background: rgba(5, 0, 8, 0.94);
   border: 1px solid rgba(255, 45, 85, 0.3);
   padding: 10px 16px;
   font-family: var(--font-mono);
@@ -2050,9 +2049,7 @@ nav#navbar.hidden {
 }
 
 .project-card {
-  background: rgba(20, 10, 30, 0.25);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: rgba(20, 10, 30, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   overflow: hidden;
@@ -6579,8 +6576,6 @@ main > .marquee-section.dark,
   border: 1px solid rgba(255, 45, 85, 0.14);
   border-top-color: rgba(255, 45, 85, 0.28);
   box-shadow: none !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, background 0.35s ease;
 }
 
@@ -7413,7 +7408,7 @@ main > .marquee-section.dark,
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.045) 0%, rgba(16, 6, 12, 0.72) 100%);
   border: 1px solid rgba(255, 255, 255, 0.09);
   overflow: visible;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, transform 0.3s ease;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
   cursor: pointer;
 }
 
