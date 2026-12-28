@@ -142,10 +142,22 @@
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.06),
     0 calc(1px * var(--folder-scale)) calc(2px * var(--folder-scale)) rgba(0, 0, 0, 0.12),
-    0 calc((2px + var(--folder-lift, 0) * 16px) * var(--folder-scale))
-      calc((5px + var(--folder-lift, 0) * 26px) * var(--folder-scale))
-      rgba(0, 0, 0, calc(0.1 + var(--folder-lift, 0) * 0.14));
+    0 calc(2px * var(--folder-scale)) calc(6px * var(--folder-scale)) rgba(0, 0, 0, 0.12);
   outline: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.folder-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 calc(18px * var(--folder-scale)) calc(30px * var(--folder-scale)) rgba(0, 0, 0, 0.24);
+  opacity: var(--folder-lift, 0);
+  pointer-events: none;
+  will-change: opacity;
 }
 
 .folder-root[data-open] .folder-item {
