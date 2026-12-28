@@ -222,9 +222,12 @@ export default class TargetCursor {
         const cur = this.cornerPos[i];
         const targetX = this.targetCornerPositions[i].x - cursorX;
         const targetY = this.targetCornerPositions[i].y - cursorY;
+        const dx = targetX - cur.x;
+        const dy = targetY - cur.y;
+        if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) continue;
 
-        cur.x += (targetX - cur.x) * strength;
-        cur.y += (targetY - cur.y) * strength;
+        cur.x += dx * strength;
+        cur.y += dy * strength;
 
         this.cornerSetters[i].x(cur.x);
         this.cornerSetters[i].y(cur.y);
