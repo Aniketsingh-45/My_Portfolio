@@ -187,8 +187,8 @@ export function initDevBackdrop() {
       rafId = requestAnimationFrame(render);
       return;
     }
-    // Cap backdrop canvas at ~55fps on 120/144Hz monitors to save GPU bandwidth
-    if (now - lastDraw < 17) {
+    // Cap ambient backdrop canvas at ~35fps (28ms) to keep 2D/compositor headroom wide open during scroll
+    if (now - lastDraw < 28) {
       rafId = requestAnimationFrame(render);
       return;
     }
@@ -869,8 +869,14 @@ export function initProjectsVault(lenisInstance) {
     });
   };
 
-  // Populate Door 2: Showcase Websites (11 Live Portals with Screenshots & Extracted Brand Logos)
-  if (websitesGrid && !websitesGrid.childElementCount) {
+  // Populate Door 2 lazily when Websites panel is opened (zero startup DOM cost)
+  let websitesGridBuilt = false;
+  const ensureWebsitesGrid = () => {
+    if (websitesGridBuilt || !websitesGrid || websitesGrid.childElementCount) {
+      websitesGridBuilt = true;
+      return;
+    }
+    websitesGridBuilt = true;
     websitesGrid.innerHTML = WEBSITE_SHOWCASE_DATA.map((site) => {
       const mediaPreview = site.screenshot
         ? `
@@ -931,7 +937,7 @@ export function initProjectsVault(lenisInstance) {
       const site = WEBSITE_SHOWCASE_DATA.find((s) => s.id === card.dataset.siteId);
       openWebsiteInfoModal(site);
     });
-  }
+  };
 
   const ensureProjectsFlex = () => {
     if (projectsFlexCtrl || !projectsFlexHost) return;
@@ -1173,17 +1179,16 @@ export function initProjectsVault(lenisInstance) {
     });
   };
 
-  function selectProjectGroup(nextGroup, { syncFolders = true, animateRows = true } = {}) {
+  let projectGroupDeferTimer = null;
+
+  function selectProjectGroup(nextGroup, { syncFolders = true, animateRows = true, deferHeavy = false } = {}) {
+    if (projectGroupDeferTimer) {
+      clearTimeout(projectGroupDeferTimer);
+      projectGroupDeferTimer = null;
+    }
     activeProjectGroup = nextGroup || 'none';
     if (projectsListStack) {
       projectsListStack.dataset.activeGroup = activeProjectGroup;
-    }
-    if (projectsPanel) {
-      projectsPanel.querySelectorAll('.workshop-row').forEach((row) => {
-        const group = row.dataset.projectGroup;
-        const hidden = activeProjectGroup === 'none' || (activeProjectGroup !== 'all' && group !== activeProjectGroup);
-        row.dataset.hiddenGroup = hidden ? 'true' : 'false';
-      });
     }
 
     syncProjectGroupUI(activeProjectGroup);
@@ -1204,24 +1209,44 @@ export function initProjectsVault(lenisInstance) {
       }
     }
 
-    setupPopupScrollReveals('projects');
-    if (projectsFlexStage) {
-      const hasActive = activeProjectGroup !== 'none';
-      projectsFlexStage.dataset.active = hasActive ? 'true' : 'false';
-      if (hasActive) {
-        ensureProjectsFlex();
-        if (projectsFlexCtrl) {
-          const subset = resolveProjectCarouselItems(activeProjectGroup);
-          projectsFlexCtrl.setItems(subset, { resetIntro: true });
-          syncProjectsFlexActions(subset[0]);
-          requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
+    const applyRowVisibility = () => {
+      if (!projectsPanel) return;
+      projectsPanel.querySelectorAll('.workshop-row').forEach((row) => {
+        const group = row.dataset.projectGroup;
+        const hidden = activeProjectGroup === 'none' || (activeProjectGroup !== 'all' && group !== activeProjectGroup);
+        row.dataset.hiddenGroup = hidden ? 'true' : 'false';
+      });
+    };
+
+    const applyHeavyUpdates = () => {
+      projectGroupDeferTimer = null;
+      applyRowVisibility();
+      setupPopupScrollReveals('projects');
+      if (projectsFlexStage) {
+        const hasActive = activeProjectGroup !== 'none';
+        projectsFlexStage.dataset.active = hasActive ? 'true' : 'false';
+        if (hasActive) {
+          ensureProjectsFlex();
+          if (projectsFlexCtrl) {
+            const subset = resolveProjectCarouselItems(activeProjectGroup);
+            projectsFlexCtrl.setItems(subset, { resetIntro: true });
+            syncProjectsFlexActions(subset[0]);
+            requestAnimationFrame(() => projectsFlexCtrl?.replayIntro?.());
+          }
         }
       }
+      if (animateRows && activeProjectGroup !== 'none') {
+        animateVisibleProjectRows();
+      }
+      updatePopupLayoutAfterFilter();
+    };
+
+    if (deferHeavy) {
+      // Keep Folder spring opening & settling frames (0-560ms) 100% free from WebGL/DOM layout work
+      projectGroupDeferTimer = window.setTimeout(applyHeavyUpdates, 560);
+    } else {
+      applyHeavyUpdates();
     }
-    if (animateRows && activeProjectGroup !== 'none') {
-      animateVisibleProjectRows();
-    }
-    updatePopupLayoutAfterFilter();
   }
 
   if (folderHostMain) {
@@ -1244,9 +1269,9 @@ export function initProjectsVault(lenisInstance) {
       onOpenChange: (isOpen) => {
         if (isOpen) {
           mlFolderCtrl?.setOpen(false, false);
-          selectProjectGroup('main', { syncFolders: false });
+          selectProjectGroup('main', { syncFolders: false, deferHeavy: true });
         } else if (activeProjectGroup === 'main' || activeProjectGroup === 'all') {
-          selectProjectGroup(mlFolderCtrl?.isOpen() ? 'ml' : 'none', { syncFolders: false });
+          selectProjectGroup(mlFolderCtrl?.isOpen() ? 'ml' : 'none', { syncFolders: false, deferHeavy: true });
         }
       },
       onItemClick: (item) => {
@@ -1280,9 +1305,9 @@ export function initProjectsVault(lenisInstance) {
       onOpenChange: (isOpen) => {
         if (isOpen) {
           mainFolderCtrl?.setOpen(false, false);
-          selectProjectGroup('ml', { syncFolders: false });
+          selectProjectGroup('ml', { syncFolders: false, deferHeavy: true });
         } else if (activeProjectGroup === 'ml' || activeProjectGroup === 'all') {
-          selectProjectGroup(mainFolderCtrl?.isOpen() ? 'main' : 'none', { syncFolders: false });
+          selectProjectGroup(mainFolderCtrl?.isOpen() ? 'main' : 'none', { syncFolders: false, deferHeavy: true });
         }
       },
       onItemClick: (item) => {
@@ -1378,6 +1403,7 @@ export function initProjectsVault(lenisInstance) {
         animateVisibleProjectRows();
       }
     } else if (doorKey === 'websites') {
+      ensureWebsitesGrid();
       ensureWebsitesFlex();
       requestAnimationFrame(() => websitesFlexCtrl?.replayIntro?.());
       const sites = Array.from(panel.querySelectorAll('.website-vault-card'));
@@ -1410,7 +1436,10 @@ export function initProjectsVault(lenisInstance) {
     roomPanels.forEach((p) => {
       p.hidden = p.dataset.panel !== doorKey;
     });
-    if (doorKey === 'websites') ensureWebsitesFlex();
+    if (doorKey === 'websites') {
+      ensureWebsitesGrid();
+      ensureWebsitesFlex();
+    }
     if (popupScroll) popupScroll.scrollTop = 0;
   };
 
@@ -2122,6 +2151,7 @@ export async function initSkillPhysicsPile() {
   let isZeroG = false;
   let isVisible = false;
   let hasFiredOnce = false;
+  let volleyComplete = false;
   let aimDeg = -10;
   let recoilX = 0;
   let recoilRot = 0;
@@ -2153,20 +2183,23 @@ export async function initSkillPhysicsPile() {
   };
   sizeFxCanvas();
 
-  // Measure each pill naturally once while static
+  // Measure each pill naturally once while static (batched write -> read -> write = 1 layout instead of 30)
   const sizes = new Map();
   const measureBricks = () => {
+    const prev = allBricks.map((b) => ({ disp: b.style.display, tr: b.style.transform }));
     allBricks.forEach((b) => {
-      const prevDisp = b.style.display;
-      const prevTr = b.style.transform;
       b.style.display = 'inline-flex';
       b.style.transform = 'none';
+    });
+    allBricks.forEach((b) => {
       sizes.set(b, {
         bw: Math.max(88, b.offsetWidth || 128),
         bh: Math.max(38, b.offsetHeight || 44)
       });
-      b.style.transform = prevTr;
-      b.style.display = prevDisp;
+    });
+    allBricks.forEach((b, i) => {
+      b.style.transform = prev[i].tr;
+      b.style.display = prev[i].disp;
     });
   };
   measureBricks();
@@ -2426,6 +2459,7 @@ export async function initSkillPhysicsPile() {
 
   const spawnFiltered = (filterKey) => {
     currentFilter = filterKey;
+    volleyComplete = false;
     cancelFireQueue();
 
     const matching = allBricks.filter((b) => filterKey === 'all' || b.dataset.cat === filterKey);
@@ -2443,6 +2477,7 @@ export async function initSkillPhysicsPile() {
         b.style.visibility = 'visible';
         b.style.transform = '';
       });
+      volleyComplete = true;
       return;
     }
 
@@ -2469,6 +2504,7 @@ export async function initSkillPhysicsPile() {
     ordered.forEach((brick, idx) => {
       const t = setTimeout(() => {
         fireOneBrick(brick, idx, ordered.length);
+        if (idx === ordered.length - 1) volleyComplete = true;
       }, idx * delayPerShot);
       fireTimers.push(t);
     });
@@ -2755,7 +2791,7 @@ export async function initSkillPhysicsPile() {
       isVisible = true;
       updateCachedMuzzle();
       lastNow = performance.now();
-      if (!hasFiredOnce) {
+      if (!hasFiredOnce || !volleyComplete) {
         spawnFiltered(currentFilter);
       } else {
         kickLoop();
@@ -2763,7 +2799,9 @@ export async function initSkillPhysicsPile() {
     },
     () => {
       isVisible = false;
-      cancelFireQueue();
+      if (!volleyComplete) {
+        cancelFireQueue();
+      }
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
