@@ -751,18 +751,6 @@ async function initBelowFoldFeatures() {
 
   // Legacy batch removed cleanly (handled by .github-panel-surface above)
 
-  // Projects stage entrance (avoids overwriting 3D cylinder transforms/opacities on individual cards)
-  const projectsStage = document.querySelector('.projects-amphitheater-layout');
-  if (projectsStage) {
-    gsap.fromTo(projectsStage,
-      { opacity: 0, y: 40 },
-      {
-        opacity: 1, y: 0, duration: 0.9, ease: 'expo.out',
-        scrollTrigger: { trigger: projectsStage, start: 'top 86%', once: true }
-      }
-    );
-  }
-
   // Count up
   document.querySelectorAll('[data-count]').forEach(el => {
     const targetText = el.getAttribute('data-count');
