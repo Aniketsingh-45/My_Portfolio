@@ -7,6 +7,12 @@
 import gsap from 'gsap';
 import { TIMINGS, PRELOADER_CONFIG } from './introTimeline.js';
 
+const WAVE_LAYERS = [
+  { amp1: 15, amp2: 7, freq1: 0.0020, freq2: 0.0044, speed: 0.32, rimColor: 'rgba(255, 255, 255, 0.07)' },
+  { amp1: 21, amp2: 11, freq1: 0.0017, freq2: 0.0036, speed: 0.45, rimColor: 'rgba(255, 45, 85, 0.11)' },
+  { amp1: 26, amp2: 14, freq1: 0.0013, freq2: 0.0028, speed: 0.56, rimColor: 'rgba(220, 210, 235, 0.08)' }
+];
+
 export class CinematicIntro {
   constructor(options = {}) {
     this.container = document.getElementById('preloader');
@@ -19,6 +25,7 @@ export class CinematicIntro {
 
     this.onBeforeExit = options.onBeforeExit || (() => {});
     this.onComplete = options.onComplete || (() => {});
+    this.isExiting = false;
     this.isCompleted = false;
 
     if (!this.container || !this.canvas) return;
@@ -28,10 +35,11 @@ export class CinematicIntro {
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.width > 900 ? 1.15 : 1.25);
 
     this.stars = [];
     this.particles = [];
+    this.sparkleParticles = [];
     this.backSmokePuffs = [];
     this.foreSmokePuffs = [];
     this._fgDirty = false;
@@ -43,7 +51,6 @@ export class CinematicIntro {
     this.assembleProgress = 0; // 0 (scattered) -> 1 (PORTFOLIO locked)
     this.morphProgress = 0;    // 0 (PORTFOLIO) -> 1 (ANIKET SINGH locked)
     this.particleAlpha = 0;
-    this.fogSweepAlpha = 0;
     this.waveTime = 0;
     this.lastFrameTime = 0;
     this.phase = 0;
@@ -251,6 +258,7 @@ export class CinematicIntro {
   resize() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.width > 900 ? 1.15 : 1.25);
 
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
@@ -571,6 +579,7 @@ export class CinematicIntro {
 
     this.goldBuckets = buildBuckets('goldColor');
     this.nameBuckets = buildBuckets('nameColor');
+    this.sparkleParticles = this.particles.filter((p) => p.hasSparkleHalo);
   }
 
   playTimeline() {
@@ -647,16 +656,10 @@ export class CinematicIntro {
       }
     }, TIMINGS.PORTRAIT_EMERGE_START);
 
-    // 5.35 - 6.05s: Smooth exit dissolve into ready main page
-    tl.to(this, {
-      fogSweepAlpha: 1.0,
-      duration: 0.4,
-      ease: 'power2.in'
-    }, TIMINGS.EXIT_START);
-
+    // 5.35s: Smooth exit dissolve into ready main page
     tl.call(() => {
       this.exitPreloader();
-    }, null, TIMINGS.EXIT_START + 0.25);
+    }, null, TIMINGS.EXIT_START);
   }
 
   bindEvents() {
@@ -696,8 +699,8 @@ export class CinematicIntro {
   }
 
   exitPreloader() {
-    if (this.isCompleted) return;
-    this.isCompleted = true;
+    if (this.isExiting || this.isCompleted) return;
+    this.isExiting = true;
 
     this.timeouts.forEach(clearTimeout);
     this.timeouts = [];
@@ -719,13 +722,25 @@ export class CinematicIntro {
     this.onBeforeExit();
     document.body.style.overflow = '';
 
+    // Let particle stardust & horizon keep breathing while container dissolves cleanly
+    gsap.to(this, { particleAlpha: 0, duration: 0.35, ease: 'power2.out' });
     gsap.to(this.container, {
       opacity: 0,
       duration: 0.45,
       ease: 'power2.inOut',
       onComplete: () => {
-        if (this.container) this.container.style.display = 'none';
+        this.isCompleted = true;
         if (this.animId) cancelAnimationFrame(this.animId);
+        if (this.container) this.container.style.display = 'none';
+        // Release intro GPU canvas buffers & particle pools once hidden
+        if (this.canvas) { this.canvas.width = 0; this.canvas.height = 0; }
+        if (this.fgCanvas) { this.fgCanvas.width = 0; this.fgCanvas.height = 0; }
+        this.particles = [];
+        this.sparkleParticles = [];
+        this.backSmokePuffs = [];
+        this.foreSmokePuffs = [];
+        this.goldBuckets = null;
+        this.nameBuckets = null;
         window.__syncTargetCursor?.();
         this.onComplete();
       }
@@ -769,12 +784,6 @@ export class CinematicIntro {
       // 7. Foreground rolling mist across lower portrait/shoulders
       this.renderSmokeLayer(this.fgCtx, this.foreSmokePuffs, true, dt);
 
-      // 8. Exit fog sweep
-      if (this.fogSweepAlpha > 0) {
-        this.ctx.fillStyle = `rgba(10, 2, 8, ${this.fogSweepAlpha * 0.6})`;
-        this.ctx.fillRect(0, 0, w, h);
-      }
-
       this.animId = requestAnimationFrame(render);
     };
     this.animId = requestAnimationFrame(render);
@@ -795,32 +804,19 @@ export class CinematicIntro {
     const w = this.width;
     const h = this.height;
     const t = this.waveTime;
-
-    const layers = [
-      {
-        baseY: h * 0.58, amp1: 15, amp2: 7, freq1: 0.0020, freq2: 0.0044, speed: 0.32,
-        fillTop: 'rgba(20, 4, 16, 0.85)', fillBot: 'rgba(6, 0, 10, 0.96)', rimColor: 'rgba(255, 255, 255, 0.07)'
-      },
-      {
-        baseY: h * 0.70, amp1: 21, amp2: 11, freq1: 0.0017, freq2: 0.0036, speed: 0.45,
-        fillTop: 'rgba(18, 2, 14, 0.90)', fillBot: 'rgba(5, 0, 8, 0.98)', rimColor: 'rgba(255, 45, 85, 0.11)'
-      },
-      {
-        baseY: h * 0.82, amp1: 26, amp2: 14, freq1: 0.0013, freq2: 0.0028, speed: 0.56,
-        fillTop: 'rgba(10, 1, 10, 0.94)', fillBot: 'rgba(3, 0, 5, 1)', rimColor: 'rgba(220, 210, 235, 0.08)'
-      }
-    ];
-
+    const baseHeights = [h * 0.58, h * 0.70, h * 0.82];
     const step = 28;
-    for (let idx = 0; idx < layers.length; idx++) {
-      const layer = layers[idx];
 
-      this.ctx.fillStyle = (this.waveGradients && this.waveGradients[idx]) || layer.fillBot;
+    for (let idx = 0; idx < WAVE_LAYERS.length; idx++) {
+      const layer = WAVE_LAYERS[idx];
+      const baseY = baseHeights[idx];
+
+      this.ctx.fillStyle = (this.waveGradients && this.waveGradients[idx]) || '#050008';
 
       this.ctx.beginPath();
       this.ctx.moveTo(0, h);
       for (let x = 0; x <= w + step; x += step) {
-        const y = layer.baseY +
+        const y = baseY +
           Math.sin(x * layer.freq1 + t * layer.speed + idx * 1.6) * layer.amp1 +
           Math.sin(x * layer.freq2 - t * layer.speed * 0.7) * layer.amp2;
         this.ctx.lineTo(x, y);
@@ -833,7 +829,7 @@ export class CinematicIntro {
       this.ctx.lineWidth = 1.1;
       this.ctx.beginPath();
       for (let x = 0; x <= w + step; x += step) {
-        const y = layer.baseY +
+        const y = baseY +
           Math.sin(x * layer.freq1 + t * layer.speed + idx * 1.6) * layer.amp1 +
           Math.sin(x * layer.freq2 - t * layer.speed * 0.7) * layer.amp2;
         if (x === 0) this.ctx.moveTo(0, y);
@@ -859,15 +855,16 @@ export class CinematicIntro {
     }
 
     if (isForeground) {
+      targetCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       targetCtx.clearRect(0, 0, this.width, this.height);
       this._fgDirty = true;
     }
 
-    targetCtx.save();
     targetCtx.globalCompositeOperation = 'screen';
 
     const w = this.width;
     const h = this.height;
+    const dpr = this.dpr;
 
     for (let i = 0; i < puffs.length; i++) {
       const puff = puffs[i];
@@ -887,22 +884,21 @@ export class CinematicIntro {
         }
       }
 
-      if (puff.alpha > 0.01) {
-        targetCtx.save();
-        targetCtx.globalAlpha = puff.alpha;
-        targetCtx.translate(puff.x, puff.y);
-        targetCtx.rotate(puff.angle);
-
+      if (puff.alpha > 0.015) {
         const sprite = this.getSmokeSprite(puff.spriteType);
         if (sprite) {
-          const diam = puff.radius * 2;
-          targetCtx.drawImage(sprite, -puff.radius, -puff.radius, diam, diam);
+          const c = Math.cos(puff.angle) * dpr;
+          const s = Math.sin(puff.angle) * dpr;
+          targetCtx.globalAlpha = puff.alpha;
+          targetCtx.setTransform(c, s, -s, c, puff.x * dpr, puff.y * dpr);
+          targetCtx.drawImage(sprite, -puff.radius, -puff.radius, puff.radius * 2, puff.radius * 2);
         }
-        targetCtx.restore();
       }
     }
 
-    targetCtx.restore();
+    targetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    targetCtx.globalAlpha = 1.0;
+    targetCtx.globalCompositeOperation = 'source-over';
   }
 
   renderParticles(timeSec) {
@@ -916,12 +912,9 @@ export class CinematicIntro {
     const sinS = Math.sin(swirlAmt);
     const isMorphColorSwitched = mProg > 0.35;
 
-    this.ctx.save();
     this.ctx.globalAlpha = this.particleAlpha;
 
     const count = this.particles.length;
-    const sparkles = [];
-
     const hasPointer = this.pointer.active;
     const px = this.pointer.x;
     const py = this.pointer.y;
@@ -956,7 +949,6 @@ export class CinematicIntro {
         y = y1 + (p.nY - y1) * mProg + p.arcY * scatterArc;
       }
 
-      // Same living stardust micro-drift for both PORTFOLIO & ANIKET SINGH
       const driftScale = aProg > 0.7 ? p.driftAmp * 0.85 : 0;
       if (driftScale > 0) {
         const phase = timeSec * p.driftFreq + p.driftPhase;
@@ -978,13 +970,9 @@ export class CinematicIntro {
 
       p.cx = x;
       p.cy = y;
-
-      if (p.hasSparkleHalo) {
-        sparkles.push(p, x, y);
-      }
     }
 
-    // Batch draw by color bucket with identical particle dot sizing across both words
+    // Batch draw by color bucket cleanly
     const buckets = isMorphColorSwitched ? this.nameBuckets : this.goldBuckets;
     if (buckets) {
       for (let b = 0; b < buckets.length; b++) {
@@ -998,17 +986,16 @@ export class CinematicIntro {
       }
     }
 
-    for (let i = 0; i < sparkles.length; i += 3) {
+    const sparkles = this.sparkleParticles;
+    for (let i = 0; i < sparkles.length; i++) {
       const p = sparkles[i];
-      const sx = sparkles[i + 1];
-      const sy = sparkles[i + 2];
       const shimmer = 0.60 + 0.40 * Math.sin(timeSec * p.twinkleSpeed + p.twinklePhase);
       this.ctx.globalAlpha = shimmer * this.particleAlpha;
       const key = isMorphColorSwitched ? p.nameKey : p.goldKey;
       const hs = p.haloSize;
-      this.ctx.drawImage(this.sparkleSprites[key], sx - hs * 0.5, sy - hs * 0.5, hs, hs);
+      this.ctx.drawImage(this.sparkleSprites[key], p.cx - hs * 0.5, p.cy - hs * 0.5, hs, hs);
     }
 
-    this.ctx.restore();
+    this.ctx.globalAlpha = 1.0;
   }
 }
