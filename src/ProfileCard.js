@@ -201,23 +201,29 @@ export function mountProfileCard(container, options = {}) {
   let slowUntil = 0;
   let touchId = null;
 
+  const prevVars = {};
+  const setVar = (name, val) => {
+    if (prevVars[name] === val) return;
+    prevVars[name] = val;
+    root.style.setProperty(name, val);
+  };
+
   const write = () => {
     const angle = enableTilt && !reduced ? tiltStrength : 0;
     const tilt = Math.min(1, Math.hypot(x.p, y.p));
-    const style = root.style;
-    style.setProperty('--pc-light-x', `${((x.p + 1) * 0.5 * size.width).toFixed(1)}px`);
-    style.setProperty('--pc-light-y', `${((y.p + 1) * 0.5 * size.height).toFixed(1)}px`);
-    style.setProperty('--pc-pointer-x', `${((x.p + 1) * 50).toFixed(2)}%`);
-    style.setProperty('--pc-pointer-y', `${((y.p + 1) * 50).toFixed(2)}%`);
-    style.setProperty('--pc-band-x', `${(50 + x.p * 15).toFixed(2)}%`);
-    style.setProperty('--pc-band-y', `${(50 + y.p * 15).toFixed(2)}%`);
-    style.setProperty('--pc-rotate-x', `${(y.p * angle).toFixed(3)}deg`);
-    style.setProperty('--pc-rotate-y', `${(-x.p * angle).toFixed(3)}deg`);
-    style.setProperty('--pc-shift-x', `${(x.p * (reduced ? 0 : parallax)).toFixed(2)}px`);
-    style.setProperty('--pc-shift-y', `${(y.p * (reduced ? 0 : parallax)).toFixed(2)}px`);
-    style.setProperty('--pc-reach', tilt.toFixed(4));
-    style.setProperty('--pc-tilt', (tilt * light.p).toFixed(4));
-    style.setProperty('--pc-active', light.p.toFixed(4));
+    setVar('--pc-light-x', `${((x.p + 1) * 0.5 * size.width).toFixed(0)}px`);
+    setVar('--pc-light-y', `${((y.p + 1) * 0.5 * size.height).toFixed(0)}px`);
+    setVar('--pc-pointer-x', `${((x.p + 1) * 50).toFixed(1)}%`);
+    setVar('--pc-pointer-y', `${((y.p + 1) * 50).toFixed(1)}%`);
+    setVar('--pc-band-x', `${(50 + x.p * 15).toFixed(1)}%`);
+    setVar('--pc-band-y', `${(50 + y.p * 15).toFixed(1)}%`);
+    setVar('--pc-rotate-x', `${(y.p * angle).toFixed(2)}deg`);
+    setVar('--pc-rotate-y', `${(-x.p * angle).toFixed(2)}deg`);
+    setVar('--pc-shift-x', `${(x.p * (reduced ? 0 : parallax)).toFixed(1)}px`);
+    setVar('--pc-shift-y', `${(y.p * (reduced ? 0 : parallax)).toFixed(1)}px`);
+    setVar('--pc-reach', tilt.toFixed(3));
+    setVar('--pc-tilt', (tilt * light.p).toFixed(3));
+    setVar('--pc-active', light.p.toFixed(3));
   };
 
   const frame = (now) => {
