@@ -428,8 +428,9 @@ export function mountHalftoneReveal(hostEl, options = {}) {
     'uMatte', 'uKey', 'uReverse', 'uIntro', 'uBursts', 'uBurstWidth'
   ];
   const maskProgram = link(gl, MASK);
-  let viewProgram = link(gl, buildViewShader(hasColorShader));
-  if (!maskProgram || !viewProgram) return null;
+  let viewProgram = null;
+  let viewUniforms = {};
+  if (!maskProgram) return null;
 
   const maskUniforms = locate(gl, maskProgram, [
     'uPrevious',
@@ -442,7 +443,15 @@ export function mountHalftoneReveal(hostEl, options = {}) {
     'uStrength',
     'uFade'
   ]);
-  let viewUniforms = locate(gl, viewProgram, VIEW_UNIFORM_NAMES);
+
+  requestAnimationFrame(() => {
+    if (!alive || viewProgram) return;
+    viewProgram = link(gl, buildViewShader(hasColorShader));
+    if (viewProgram) {
+      viewUniforms = locate(gl, viewProgram, VIEW_UNIFORM_NAMES);
+      wake();
+    }
+  });
 
   const vao = gl.createVertexArray();
   const buffer = gl.createBuffer();
@@ -562,7 +571,7 @@ export function mountHalftoneReveal(hostEl, options = {}) {
   };
 
   const wake = () => {
-    if (!raf && alive && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    if (!raf && alive && visible && viewProgram && !document.hidden) raf = requestAnimationFrame(frame);
   };
 
   const resize = () => {
@@ -593,6 +602,7 @@ export function mountHalftoneReveal(hostEl, options = {}) {
   };
 
   const drawView = (s, now) => {
+    if (!viewProgram) return;
     const [fx, fy, fw, fh] = frameRect(s);
     const image = state.image;
     const intro = !image ? 0 : !s.intro || reduce ? 1 : Math.min(1, (now - state.introStart) / 1000 / INTRO_SECONDS);
@@ -805,8 +815,8 @@ export function mountHalftoneReveal(hostEl, options = {}) {
       gl.deleteTexture(imageTexture);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
-      gl.deleteProgram(maskProgram);
-      gl.deleteProgram(viewProgram);
+      if (maskProgram) gl.deleteProgram(maskProgram);
+      if (viewProgram) gl.deleteProgram(viewProgram);
       hostEl.innerHTML = '';
     }
   };
