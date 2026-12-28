@@ -43,6 +43,7 @@ let musicPlayerInitialized = false;
 let heroTimeline = null;
 let bubbleMenu = null;
 let preBootStarted = false;
+let frameZeroDrawn = false;
 let scrollPreloadStarted = false;
 let isActivelyScrolling = false;
 let scrollIdleTimer = null;
@@ -67,6 +68,7 @@ function preloadFrameZero() {
     const paint = () => {
       resizeCanvas();
       drawFrame(0);
+      frameZeroDrawn = true;
     };
     if (typeof firstImg.decode === 'function') {
       firstImg.decode().then(paint).catch(paint);
@@ -75,6 +77,8 @@ function preloadFrameZero() {
     }
   };
 }
+
+let lastScrollAt = 0;
 
 function preloadRemainingFrames() {
   if (scrollPreloadStarted) return;
@@ -91,16 +95,17 @@ function preloadRemainingFrames() {
   let cursor = 0;
   const markNativeScroll = () => {
     isActivelyScrolling = true;
+    lastScrollAt = performance.now();
     clearTimeout(scrollIdleTimer);
-    scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 220);
+    scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 320);
   };
   window.addEventListener('scroll', markNativeScroll, { passive: true });
 
   const scheduleNext = (fn) => {
     if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(fn, { timeout: 600 });
+      window.requestIdleCallback(fn);
     } else {
-      setTimeout(fn, 140);
+      setTimeout(fn, 180);
     }
   };
 
@@ -110,8 +115,9 @@ function preloadRemainingFrames() {
       return;
     }
     const vaultOpen = document.getElementById('projects')?.dataset.vaultState === 'open';
-    if (isActivelyScrolling || vaultOpen || document.hidden) {
-      setTimeout(() => scheduleNext(loadOne), 280);
+    const recentlyScrolled = (performance.now() - lastScrollAt) < 520;
+    if (isActivelyScrolling || recentlyScrolled || vaultOpen || document.hidden) {
+      setTimeout(() => scheduleNext(loadOne), 360);
       return;
     }
 
@@ -130,7 +136,7 @@ function preloadRemainingFrames() {
     img.src = framePath(idx + 1);
   };
 
-  scheduleNext(loadOne);
+  setTimeout(() => scheduleNext(loadOne), 1100);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -139,31 +145,29 @@ function preloadRemainingFrames() {
 function initCinematicIntro() {
   document.body.style.overflow = 'hidden';
 
-  const mainContent = document.querySelector('main');
   const navContent = document.querySelector('nav');
-  const heroContent = document.querySelector('#hero');
-  [mainContent, navContent, heroContent].forEach(el => {
-    if (el) {
-      el.style.opacity = '0';
-      el.style.visibility = 'hidden';
-    }
-  });
+  if (navContent) navContent.style.opacity = '0';
 
   resizeCanvas();
   preloadFrameZero();
   initHeroAndNav();
   if (bubbleMenu?.container) {
     bubbleMenu.container.style.opacity = '0';
-    bubbleMenu.container.style.visibility = 'hidden';
   }
 
-  // Only lock hero pin & start async GitHub/player prep inside calm HOLD_PORTFOLIO (zero heavy GL/Physics)
+  // Quietly lock hero pin spacer after ANIKET SINGH particles stabilize (zero handoff hitch at 5.35s)
   const lockHeroPinQuietly = () => {
     if (preBootStarted) return;
     preBootStarted = true;
     ensureHeroPinTrigger();
-    ScrollTrigger.refresh();
   };
+
+  setTimeout(() => {
+    if (!musicPlayerInitialized) {
+      musicPlayerInitialized = true;
+      initVengenceMusicPlayer();
+    }
+  }, 1450);
 
   setTimeout(() => {
     if (document.fonts?.ready) {
@@ -171,28 +175,19 @@ function initCinematicIntro() {
     } else {
       lockHeroPinQuietly();
     }
-  }, 1250);
-
-  setTimeout(() => {
-    if (!musicPlayerInitialized) {
-      musicPlayerInitialized = true;
-      initVengenceMusicPlayer();
-    }
-  }, 1550);
+  }, 2900);
 
   const revealHeroImmediately = () => {
     if (!preBootStarted) lockHeroPinQuietly();
 
-    resizeCanvas();
-    drawFrame(0);
+    if (!frameCanvas.width) resizeCanvas();
+    if (!frameZeroDrawn) {
+      drawFrame(0);
+      frameZeroDrawn = true;
+    }
 
-    [mainContent, navContent, heroContent, bubbleMenu?.container].forEach(el => {
-      if (el) {
-        el.style.transition = '';
-        el.style.opacity = '';
-        el.style.visibility = '';
-      }
-    });
+    if (navContent) navContent.style.opacity = '';
+    if (bubbleMenu?.container) bubbleMenu.container.style.opacity = '';
 
     if (heroTimeline && heroTimeline.paused()) {
       heroTimeline.play(0);
@@ -239,8 +234,11 @@ function resizeCanvas() {
   if (Math.abs(window.innerWidth - lastWidth) < 20 && frameCanvas.width > 0) return;
   lastWidth = window.innerWidth;
 
-  frameCanvas.width = window.innerWidth;
-  frameCanvas.height = window.innerHeight;
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 800;
+  const scale = vw > 1280 ? 1280 / vw : 1;
+  frameCanvas.width = Math.max(1, Math.round(vw * scale));
+  frameCanvas.height = Math.max(1, Math.round(vh * scale));
   drawFrame(currentFrame);
 }
 
@@ -329,8 +327,9 @@ function updateFrame(scrollY = window.scrollY) {
 
 lenis.on('scroll', (e) => {
   isActivelyScrolling = true;
+  lastScrollAt = performance.now();
   clearTimeout(scrollIdleTimer);
-  scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 180);
+  scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 280);
   updateFrame(e.scroll);
 });
 
@@ -464,9 +463,10 @@ function ensureHeroPinTrigger() {
 // ═══════════════════════════════════════════════════════════════
 //  BELOW-FOLD PORTFOLIO FEATURES (Initialized cleanly after intro)
 // ═══════════════════════════════════════════════════════════════
-function initBelowFoldFeatures() {
+async function initBelowFoldFeatures() {
   if (belowFoldInitialized) return;
   belowFoldInitialized = true;
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
   // Scroll progress bar
   gsap.to(scrollProg, {
@@ -500,6 +500,8 @@ function initBelowFoldFeatures() {
       }
     );
   });
+
+  await nextFrame();
 
   // Cinematic staggered prose + portrait zoom settle in #about
   const aboutParagraphs = gsap.utils.toArray('#about .about-text p');
@@ -543,6 +545,8 @@ function initBelowFoldFeatures() {
     });
   }
 
+  await nextFrame();
+
   // Generic fade-up elements (pre-trigger 80px before entering viewport so tall mobile sections never lag)
   gsap.set('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', { opacity: 0, y: 20 });
   ScrollTrigger.batch('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', {
@@ -568,10 +572,10 @@ function initBelowFoldFeatures() {
     });
   }
 
-  // About facts & focus staggered crystal reveal
+  // About facts & focus staggered crystal reveal (280px margin ensures all #about focus cards reveal on entry)
   gsap.set('.fact-card, .focus-card', { opacity: 0, y: 18, scale: 0.99 });
   ScrollTrigger.batch('.fact-card, .focus-card', {
-    start: 'top bottom+=80', once: true,
+    start: 'top bottom+=280', once: true,
     onEnter: batch => gsap.to(batch, {
       opacity: 1, y: 0, scale: 1, duration: 0.52, stagger: 0.04, ease: 'power3.out',
       clearProps: 'transform'
@@ -657,6 +661,8 @@ function initBelowFoldFeatures() {
     );
   });
 
+  await nextFrame();
+
   // GitHub Telemetry Command Deck entrance
   const ghPanels = gsap.utils.toArray('#github .github-panel-surface');
   if (ghPanels.length) {
@@ -681,6 +687,8 @@ function initBelowFoldFeatures() {
     );
   }
 
+  await nextFrame();
+
   // Pause off-screen marquee animations cleanly
   const marquees = document.querySelectorAll('.marquee-section');
   if (marquees.length && 'IntersectionObserver' in window) {
@@ -691,13 +699,13 @@ function initBelowFoldFeatures() {
   }
 
   // Skill badges entrance + single delegated lightweight pointer glare
-  gsap.set('.skill-badge', { opacity: 0, y: 60, scale: 0.9, rotationX: 20 });
+  gsap.set('.skill-badge', { opacity: 0, y: 26, scale: 0.96 });
   ScrollTrigger.batch('.skill-badge', {
     start: 'top 90%', once: true,
     onEnter: batch => {
       gsap.to(batch, {
-        opacity: 1, y: 0, scale: 1, rotationX: 0,
-        duration: 0.8, stagger: { each: 0.04, from: 'start', grid: 'auto' },
+        opacity: 1, y: 0, scale: 1,
+        duration: 0.65, stagger: { each: 0.035, from: 'start', grid: 'auto' },
         ease: 'power3.out',
         clearProps: 'transform,willChange'
       });
@@ -801,18 +809,10 @@ function initBelowFoldFeatures() {
     musicPlayerInitialized = true;
     initVengenceMusicPlayer();
   }
+  await nextFrame();
+
   initCreepyEyes();
   initEasterEgg();
-
-  const scheduleIdle = (fn, delay = 0) => {
-    setTimeout(() => {
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(fn, { timeout: 260 });
-      } else {
-        requestAnimationFrame(fn);
-      }
-    }, delay);
-  };
 
   let scenesPromise = null;
   const getScenes = () => {
@@ -820,47 +820,112 @@ function initBelowFoldFeatures() {
     return scenesPromise;
   };
 
-  // Micro-slice 1 (~30ms): Backdrop & core UI polish (zero blocking)
-  scheduleIdle(async () => {
+  // Helper: initialize heavy sections on near-viewport entry OR quiet non-scrolling idle
+  const observeNearSection = (selector, initFn, margin = '600px') => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    let done = false;
+    let obs = null;
+    const run = async () => {
+      if (done) return;
+      done = true;
+      obs?.disconnect();
+      await initFn();
+    };
+    if ('IntersectionObserver' in window) {
+      obs = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) run();
+      }, { rootMargin: `${margin} 0px` });
+      obs.observe(el);
+    } else {
+      run();
+    }
+    return run;
+  };
+
+  // Slice 1: lightweight backdrop + UI polish cleanly spaced across frames after exit
+  requestAnimationFrame(async () => {
     const scenes = await getScenes();
+    await new Promise((r) => requestAnimationFrame(r));
     scenes.initDevBackdrop();
+    await new Promise((r) => requestAnimationFrame(r));
     scenes.initDevFeatures(lenis);
     initProjectSliders();
     initProjectModal();
     initBorderGlow();
     initContactMorphing();
-  }, 24);
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => { if (!isActivelyScrolling) ScrollTrigger.refresh(); });
+    } else {
+      setTimeout(() => { if (!isActivelyScrolling) ScrollTrigger.refresh(); }, 350);
+    }
 
-  // Micro-slice 2 (~80ms): Vault doors & carousel
-  scheduleIdle(async () => {
-    const scenes = await getScenes();
-    scenes.initProjectsVault(lenis);
-  }, 85);
+    // Wire per-section lazy initializers so rapid scrolling never collides with background setup
+    const ensureExp = observeNearSection('#experience', () => scenes.initJourneyTimeline(), '600px');
+    const ensureVault = observeNearSection('#projects', () => scenes.initProjectsVault(lenis), '650px');
+    const ensureSkills = observeNearSection('#skills', async () => {
+      scenes.initSkillsUniverse();
+      await new Promise((r) => requestAnimationFrame(r));
+      await scenes.initSkillPhysicsPile();
+    }, '600px');
+    const ensureFinale = observeNearSection('#finale', () => scenes.initFinaleCurtain(), '650px');
 
-  // Micro-slice 3 (~140ms): Skills orbit, timeline, finale, and live GitHub telemetry
-  scheduleIdle(async () => {
-    const scenes = await getScenes();
-    scenes.initSkillsUniverse();
-    scenes.initJourneyTimeline();
-    scenes.initFinaleCurtain();
-    const { initGithubFetch } = await import('./GithubFetch.js');
-    await initGithubFetch();
-    ScrollTrigger.refresh();
-  }, 150);
+    let ghLoaded = false;
+    const ensureGithub = observeNearSection('#github', async () => {
+      if (ghLoaded) return;
+      ghLoaded = true;
+      const { initGithubFetch } = await import('./GithubFetch.js');
+      await initGithubFetch();
+    }, '700px');
 
-  // Micro-slice 4 (~260ms): Matter.js skill pile lazy load
-  scheduleIdle(async () => {
-    const scenes = await getScenes();
-    await scenes.initSkillPhysicsPile();
-  }, 260);
+    // Ensure Ctrl+K / anchor Door jumps still mount Vault immediately if triggered before scrolling down
+    if (!window.__openVaultDoor) {
+      window.__openVaultDoor = (key, scrollTo = true) => {
+        ensureVault?.();
+        window.__openVaultDoor?.(key, scrollTo);
+      };
+    }
+    const origOpenDoorLinks = document.querySelectorAll('a[data-open-door]');
+    origOpenDoorLinks.forEach((a) => {
+      a.addEventListener('pointerenter', () => { ensureVault?.(); }, { passive: true, once: true });
+    });
 
-  // Micro-slice 5 (~480ms idle after exit): Pre-compile Footer HalftoneReveal WebGL2 cleanly while idle
-  // so scrolling down through #contact -> #site-footer experiences 0ms shader compile pause.
+    // Warm any remaining unmounted sections only when truly idle and NOT scrolling
+    const idleQueue = [ensureExp, ensureVault, ensureGithub, ensureSkills, ensureFinale].filter(Boolean);
+    const runNextQuiet = () => {
+      if (!idleQueue.length) return;
+      const recentlyScrolled = isActivelyScrolling || (performance.now() - lastScrollAt) < 550;
+      if (recentlyScrolled || document.hidden) {
+        setTimeout(runNextQuiet, 400);
+        return;
+      }
+      const next = idleQueue.shift();
+      Promise.resolve(next()).finally(() => {
+        if (idleQueue.length) {
+          if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(() => setTimeout(runNextQuiet, 140));
+          } else {
+            setTimeout(runNextQuiet, 220);
+          }
+        }
+      });
+    };
+    setTimeout(runNextQuiet, 900);
+  });
+
+  // Footer HalftoneReveal: mount smoothly once near viewport and scroll has paused
   const portraitContainer = document.getElementById('portrait-particle-container');
   if (portraitContainer) {
     let halftoneLoaded = false;
+    let halftoneInView = false;
     const initFooterHalftone = async () => {
       if (halftoneLoaded) return;
+      if (isActivelyScrolling || (performance.now() - lastScrollAt) < 180) {
+        setTimeout(() => {
+          if (halftoneInView && !halftoneLoaded) initFooterHalftone();
+        }, 200);
+        return;
+      }
       halftoneLoaded = true;
       const { mountHalftoneReveal } = await import('./HalftoneReveal.js');
       mountHalftoneReveal(portraitContainer, {
@@ -883,22 +948,12 @@ function initBelowFoldFeatures() {
       });
     };
     const obs = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        obs.disconnect();
+      halftoneInView = entries[0].isIntersecting;
+      if (halftoneInView) {
         initFooterHalftone();
       }
-    }, { rootMargin: '1100px' });
+    }, { rootMargin: '120px 0px' });
     obs.observe(portraitContainer);
-    const tryIdleHalftone = () => {
-      if (halftoneLoaded) return;
-      if (isActivelyScrolling) {
-        scheduleIdle(tryIdleHalftone, 300);
-        return;
-      }
-      obs.disconnect();
-      initFooterHalftone();
-    };
-    scheduleIdle(tryIdleHalftone, 520);
   }
 }
 
