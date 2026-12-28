@@ -1084,7 +1084,12 @@ export function mountFolder(container, options = {}) {
       item.velocity += (k * (target - item.value) - d * item.velocity) * step;
       item.value += item.velocity * step;
     }
-    return Math.abs(target - item.value) > 0.01 || Math.abs(item.velocity) > 0.01;
+    if (Math.abs(target - item.value) <= 0.005 && Math.abs(item.velocity) <= 0.008) {
+      item.value = target;
+      item.velocity = 0;
+      return false;
+    }
+    return true;
   };
 
   const snap = (item, value) => {
@@ -1214,7 +1219,11 @@ export function mountFolder(container, options = {}) {
     const unfold = isBook ? clamp(-theta / 180, 0, 1) : 0;
     const shift = (w / 2) * unfold * (1 - state.anchor.value);
     const zoom = (1 + state.lift.value * 0.012) * state.squash.value * (0.94 + 0.06 * state.appear);
-    root.style.opacity = state.appear < 0.999 ? state.appear.toFixed(3) : '';
+    const nextRootOpacity = state.appear < 0.999 ? state.appear.toFixed(3) : '';
+    if (root._prevOp !== nextRootOpacity) {
+      root._prevOp = nextRootOpacity;
+      root.style.opacity = nextRootOpacity;
+    }
     const desk = chain(
       move(pivotX, pivotY),
       turnX(state.rx.value),
@@ -1227,9 +1236,21 @@ export function mountFolder(container, options = {}) {
     const frontZ = flipped ? '3' : '40';
 
     if (backEl) {
-      backEl.style.transform = toCss(folder);
-      backEl.style.setProperty('--folder-gutter', unfold.toFixed(3));
-      backEl.style.setProperty('--folder-label', (isBook ? 1 : 1 - clamp((-theta - 18) / 26, 0, 1)).toFixed(3));
+      const nextT = toCss(folder);
+      const nextGutter = unfold.toFixed(3);
+      const nextLabel = (isBook ? 1 : 1 - clamp((-theta - 18) / 26, 0, 1)).toFixed(3);
+      if (backEl._prevT !== nextT) {
+        backEl._prevT = nextT;
+        backEl.style.transform = nextT;
+      }
+      if (backEl._prevG !== nextGutter) {
+        backEl._prevG = nextGutter;
+        backEl.style.setProperty('--folder-gutter', nextGutter);
+      }
+      if (backEl._prevL !== nextLabel) {
+        backEl._prevL = nextLabel;
+        backEl.style.setProperty('--folder-label', nextLabel);
+      }
     }
 
     const frontMatrix = isBook
@@ -1243,29 +1264,76 @@ export function mountFolder(container, options = {}) {
     const dim = clamp((1 - light) * (isBook ? 0.5 : 0.22), 0, 0.5);
 
     if (frontEl) {
-      frontEl.style.transform = toCss(frontMatrix);
-      frontEl.style.zIndex = frontZ;
-      frontEl.dataset.face = flipped ? 'inner' : 'outer';
-      frontEl.style.setProperty('--folder-glint', glint.toFixed(3));
-      frontEl.style.setProperty('--folder-dim', dim.toFixed(3));
+      const nextT = toCss(frontMatrix);
+      const nextFace = flipped ? 'inner' : 'outer';
+      const nextGlint = glint.toFixed(3);
+      const nextDim = dim.toFixed(3);
+      if (frontEl._prevT !== nextT) {
+        frontEl._prevT = nextT;
+        frontEl.style.transform = nextT;
+      }
+      if (frontEl._prevZ !== frontZ) {
+        frontEl._prevZ = frontZ;
+        frontEl.style.zIndex = frontZ;
+      }
+      if (frontEl._prevFace !== nextFace) {
+        frontEl._prevFace = nextFace;
+        frontEl.dataset.face = nextFace;
+      }
+      if (frontEl._prevGlint !== nextGlint) {
+        frontEl._prevGlint = nextGlint;
+        frontEl.style.setProperty('--folder-glint', nextGlint);
+      }
+      if (frontEl._prevDim !== nextDim) {
+        frontEl._prevDim = nextDim;
+        frontEl.style.setProperty('--folder-dim', nextDim);
+      }
     }
 
     const rise = isBook ? Math.max(0, Math.sin(-angle)) : 0;
     if (groundEl) {
-      groundEl.style.transform = toCss(multiply(folder, move(0, isBook ? tabH : tabH + h)));
-      groundEl.style.opacity = (0.75 + state.lift.value * 0.25).toFixed(3);
+      const nextT = toCss(multiply(folder, move(0, isBook ? tabH : tabH + h)));
+      const nextOp = (0.75 + state.lift.value * 0.25).toFixed(3);
+      if (groundEl._prevT !== nextT) {
+        groundEl._prevT = nextT;
+        groundEl.style.transform = nextT;
+      }
+      if (groundEl._prevOp !== nextOp) {
+        groundEl._prevOp = nextOp;
+        groundEl.style.opacity = nextOp;
+      }
     }
     if (castEl) {
-      castEl.style.transform = toCss(
+      const nextT = toCss(
         chain(folder, move(w * rise * 0.12, frontTop + h * rise * 0.04), stretch(Math.cos(angle), 1))
       );
-      castEl.style.opacity = (flipped ? 1 - rise * 0.7 : 0).toFixed(3);
+      const nextOp = (flipped ? 1 - rise * 0.7 : 0).toFixed(3);
+      if (castEl._prevT !== nextT) {
+        castEl._prevT = nextT;
+        castEl.style.transform = nextT;
+      }
+      if (castEl._prevOp !== nextOp) {
+        castEl._prevOp = nextOp;
+        castEl.style.opacity = nextOp;
+      }
     }
     if (shadeEl) {
       const edge = w * Math.cos(angle) + w * rise * 0.36;
-      shadeEl.style.transform = toCss(chain(folder, move(0, frontTop + h * rise * 0.03), stretch(edge / w, 1)));
-      shadeEl.style.zIndex = edge > 0 ? '39' : '2';
-      shadeEl.style.opacity = (clamp(rise * 4, 0, 1) * (1 - rise * 0.45)).toFixed(3);
+      const nextT = toCss(chain(folder, move(0, frontTop + h * rise * 0.03), stretch(edge / w, 1)));
+      const nextZ = edge > 0 ? '39' : '2';
+      const nextOp = (clamp(rise * 4, 0, 1) * (1 - rise * 0.45)).toFixed(3);
+      if (shadeEl._prevT !== nextT) {
+        shadeEl._prevT = nextT;
+        shadeEl.style.transform = nextT;
+      }
+      if (shadeEl._prevZ !== nextZ) {
+        shadeEl._prevZ = nextZ;
+        shadeEl.style.zIndex = nextZ;
+      }
+      if (shadeEl._prevOp !== nextOp) {
+        shadeEl._prevOp = nextOp;
+        shadeEl.style.opacity = nextOp;
+      }
     }
 
     const outs = state.items
@@ -1292,10 +1360,26 @@ export function mountFolder(container, options = {}) {
       if (item.layer === 'focus') layer = LAYERS.focus;
       matrices.push({ index, matrix, layer, alpha: clamp(item.alpha.value, 0, 1), inside: item.layer === 'inside' });
       if (!node) return;
-      node.style.transform = toCss(matrix);
-      node.style.zIndex = String(layer);
-      node.style.setProperty('--folder-lift', clamp(item.hover.value, 0, 2.4).toFixed(3));
-      node.style.opacity = item.alpha.value < 0.995 ? Math.max(0, item.alpha.value).toFixed(3) : '';
+      const nextT = toCss(matrix);
+      const nextZ = String(layer);
+      const nextLift = clamp(item.hover.value, 0, 1).toFixed(3);
+      const nextOp = item.alpha.value < 0.995 ? Math.max(0, item.alpha.value).toFixed(3) : '';
+      if (node._prevT !== nextT) {
+        node._prevT = nextT;
+        node.style.transform = nextT;
+      }
+      if (node._prevZ !== nextZ) {
+        node._prevZ = nextZ;
+        node.style.zIndex = nextZ;
+      }
+      if (node._prevLift !== nextLift) {
+        node._prevLift = nextLift;
+        node.style.setProperty('--folder-lift', nextLift);
+      }
+      if (node._prevOp !== nextOp) {
+        node._prevOp = nextOp;
+        node.style.opacity = nextOp;
+      }
     });
 
     if (!glassEl || !renderer || !settings.glass) return;
@@ -1354,7 +1438,7 @@ export function mountFolder(container, options = {}) {
   const frame = (now) => {
     state.raf = 0;
     const time = now / 1000;
-    const dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 1 / 60;
+    const dt = state.last ? Math.min(0.032, (now - state.last) / 1000) : 1 / 60;
     state.last = now;
     const zeta = reduce ? 1 : 1 - 0.72 * settings.bounce;
     const frontOmega = TAU * (g.book ? 1.55 : 2) * settings.speed;
@@ -1676,13 +1760,23 @@ export function mountFolder(container, options = {}) {
     onItemDrop?.(entries[drag.index], drag.index, false);
   };
 
+  let cachedBox = null;
+  let cachedBoxAt = 0;
+  const getRootBox = (now) => {
+    if (!cachedBox || now - cachedBoxAt > 75) {
+      cachedBox = root.getBoundingClientRect();
+      cachedBoxAt = now;
+    }
+    return cachedBox;
+  };
+
   const onMove = (event) => {
+    const now = performance.now();
     const drag = state.drag;
     if (drag && event.pointerId === drag.id) {
       const [x, y] = toDesk(event.clientX, event.clientY);
       state.deskX = x;
       state.deskY = y;
-      const now = performance.now();
       drag.samples.push([now, x, y]);
       while (drag.samples.length > 2 && now - drag.samples[0][0] > 100) drag.samples.shift();
       if (!drag.active) {
@@ -1693,14 +1787,18 @@ export function mountFolder(container, options = {}) {
       wake();
     }
     if (event.pointerType === 'touch') return;
-    const box = root.getBoundingClientRect();
+    const box = getRootBox(now);
     state.pointerX = clamp(((event.clientX - box.left) / Math.max(1, box.width)) * 2 - 1, -1.5, 1.5);
     state.pointerY = clamp(((event.clientY - box.top) / Math.max(1, box.height)) * 2 - 1, -1.5, 1.5);
     const target = event.target.closest?.('[data-folder-item]');
     const index = target && root.contains(target) ? Number(target.getAttribute('data-folder-item')) : -1;
     state.hoveredItem = index;
     if (target && index >= 0 && !state.drag?.active) {
-      const rect = target.getBoundingClientRect();
+      if (!target._cachedRect || now - (target._cachedRectAt || 0) > 85) {
+        target._cachedRect = target.getBoundingClientRect();
+        target._cachedRectAt = now;
+      }
+      const rect = target._cachedRect;
       const item = state.items[index];
       if (item) {
         item.localX = clamp(((event.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1, -1, 1);
@@ -1709,6 +1807,8 @@ export function mountFolder(container, options = {}) {
     }
     if (!state.hovered) {
       state.hovered = true;
+      cachedBox = root.getBoundingClientRect();
+      cachedBoxAt = now;
       if (settings.openOn === 'hover') setOpen(true);
     }
     wake();
@@ -1719,6 +1819,7 @@ export function mountFolder(container, options = {}) {
     state.hovered = false;
     state.pressed = false;
     state.hoveredItem = -1;
+    cachedBox = null;
     if (settings.openOn === 'hover') setOpen(false);
     wake();
   };
