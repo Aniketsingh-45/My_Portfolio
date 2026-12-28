@@ -603,10 +603,55 @@ export function mountFlexCarousel(container, options = {}) {
   const focus = { index: -1, pending: -1, t: 0, v: 0, target: 0 };
   let instances = [];
 
+  const textureCache = new Map();
+  const uploadQueue = [];
+  let uploadScheduled = false;
+
+  const flushUploads = () => {
+    uploadScheduled = false;
+    if (!alive) {
+      uploadQueue.length = 0;
+      return;
+    }
+    if (uploadQueue.length) {
+      const job = uploadQueue.shift();
+      job();
+    }
+    if (uploadQueue.length) {
+      uploadScheduled = true;
+      requestAnimationFrame(flushUploads);
+    }
+  };
+
+  const enqueueUpload = (fn) => {
+    uploadQueue.push(fn);
+    if (!uploadScheduled) {
+      uploadScheduled = true;
+      requestAnimationFrame(flushUploads);
+    }
+  };
+
   const loadSlot = (item, index) => {
+    const cacheKey = String(item?.src || '');
+    const cached = cacheKey ? textureCache.get(cacheKey) : null;
+    if (cached) {
+      return {
+        item,
+        index,
+        texture: cached.texture,
+        aspect: cached.aspect,
+        loaded: true,
+        failed: false,
+        ready: 1,
+        color: cached.color,
+        image: cached.image,
+        dispose: () => {}
+      };
+    }
+
     const texture = new Texture(gl, {
-      generateMipmaps: true,
-      minFilter: gl.LINEAR_MIPMAP_LINEAR,
+      generateMipmaps: false,
+      minFilter: gl.LINEAR,
       magFilter: gl.LINEAR,
       anisotropy
     });
@@ -625,34 +670,32 @@ export function mountFlexCarousel(container, options = {}) {
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
-    image.onload = () => {
+    const commitImage = () => {
       if (!alive || !slots.includes(slot)) return;
-      texture.image = image;
-      texture.update();
-      slot.image = [image.naturalWidth || 1, image.naturalHeight || 1];
-      slot.aspect = slot.image[0] / slot.image[1];
-      try {
-        const probe = document.createElement('canvas');
-        probe.width = 8;
-        probe.height = 8;
-        const ctx = probe.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          ctx.drawImage(image, 0, 0, 8, 8);
-          const data = ctx.getImageData(0, 0, 8, 8).data;
-          const avg = [0, 0, 0];
-          for (let i = 0; i < data.length; i += 4) {
-            avg[0] += data[i];
-            avg[1] += data[i + 1];
-            avg[2] += data[i + 2];
-          }
-          slot.color = avg.map((v) => v / 64 / 255);
+      enqueueUpload(() => {
+        if (!alive) return;
+        texture.image = image;
+        texture.update();
+        slot.image = [image.naturalWidth || 1, image.naturalHeight || 1];
+        slot.aspect = slot.image[0] / Math.max(1, slot.image[1]);
+        slot.loaded = true;
+        if (cacheKey) {
+          textureCache.set(cacheKey, {
+            texture,
+            image: slot.image,
+            aspect: slot.aspect,
+            color: slot.color
+          });
         }
-      } catch {
-        slot.color = [0.2, 0.05, 0.1];
-      }
-      slot.loaded = true;
-      dirty = true;
-      start();
+        if (slots.includes(slot)) {
+          dirty = true;
+          start();
+        }
+      });
+    };
+    image.onload = () => {
+      if (typeof image.decode === 'function') image.decode().then(commitImage).catch(commitImage);
+      else commitImage();
     };
     image.onerror = () => {
       if (!alive) return;
@@ -664,7 +707,6 @@ export function mountFlexCarousel(container, options = {}) {
     slot.dispose = () => {
       image.onload = null;
       image.onerror = null;
-      gl.deleteTexture(texture.texture);
     };
     return slot;
   };
@@ -1471,6 +1513,8 @@ export function mountFlexCarousel(container, options = {}) {
       document.removeEventListener('visibilitychange', onVisibility);
       slots.forEach((slot) => slot.dispose());
       slots = [];
+      textureCache.forEach((entry) => gl.deleteTexture(entry.texture.texture));
+      textureCache.clear();
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     }
