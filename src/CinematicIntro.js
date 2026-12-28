@@ -73,12 +73,13 @@ export class CinematicIntro {
   }
 
   fastExit() {
-    this.onBeforeExit();
     if (this.container) {
       this.container.style.display = 'none';
       this.container.style.pointerEvents = 'none';
     }
+    this.isCompleted = true;
     document.body.style.overflow = '';
+    this.onBeforeExit();
     this.onComplete();
   }
 
@@ -96,13 +97,13 @@ export class CinematicIntro {
     this.initStars();
     this.bindEvents();
 
-    // Build crisp 280x280 smoke sprites & decode portrait during calm HOLD_PORTFOLIO (0.95s..1.95s)
-    // so zero CPU/GPU spikes collide with particle assembly (0.15s..0.95s)
+    // Build crisp 280x280 smoke sprites across 3 calm rAF frames during HOLD_PORTFOLIO
     this.timeouts.push(setTimeout(() => {
       if (this.isCompleted) return;
-      this.createSmokeSprites();
-      this.initSmokePools();
-    }, 1100));
+      this.createSmokeSprites(() => {
+        if (!this.isCompleted) this.initSmokePools();
+      });
+    }, 1020));
 
     this.timeouts.push(setTimeout(() => {
       if (!this.isCompleted && this.portrait && typeof this.portrait.decode === 'function') {
@@ -167,7 +168,7 @@ export class CinematicIntro {
     });
   }
 
-  createSmokeSprites() {
+  createSmokeSprites(onDone = null) {
     const size = 280;
 
     const buildCloud = (lobes, stopsFn) => {
@@ -186,45 +187,65 @@ export class CinematicIntro {
       return off;
     };
 
-    this.spriteSmokeLight = buildCloud(
-      [
-        { x: size * 0.50, y: size * 0.50, r: size * 0.44, a: 0.36 },
-        { x: size * 0.36, y: size * 0.42, r: size * 0.35, a: 0.26 },
-        { x: size * 0.64, y: size * 0.40, r: size * 0.36, a: 0.28 },
-        { x: size * 0.42, y: size * 0.62, r: size * 0.34, a: 0.22 },
-        { x: size * 0.58, y: size * 0.60, r: size * 0.35, a: 0.24 }
-      ],
-      (g, a) => {
-        g.addColorStop(0, `rgba(225, 225, 238, ${a})`);
-        g.addColorStop(0.42, `rgba(165, 165, 182, ${a * 0.6})`);
-        g.addColorStop(0.76, `rgba(85, 80, 100, ${a * 0.18})`);
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    const steps = [
+      () => {
+        this.spriteSmokeLight = buildCloud(
+          [
+            { x: size * 0.50, y: size * 0.50, r: size * 0.44, a: 0.36 },
+            { x: size * 0.36, y: size * 0.42, r: size * 0.35, a: 0.26 },
+            { x: size * 0.64, y: size * 0.40, r: size * 0.36, a: 0.28 },
+            { x: size * 0.42, y: size * 0.62, r: size * 0.34, a: 0.22 },
+            { x: size * 0.58, y: size * 0.60, r: size * 0.35, a: 0.24 }
+          ],
+          (g, a) => {
+            g.addColorStop(0, `rgba(225, 225, 238, ${a})`);
+            g.addColorStop(0.42, `rgba(165, 165, 182, ${a * 0.6})`);
+            g.addColorStop(0.76, `rgba(85, 80, 100, ${a * 0.18})`);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+        );
+      },
+      () => {
+        this.spriteSmokeDark = buildCloud(
+          [
+            { x: size * 0.50, y: size * 0.50, r: size * 0.45, a: 0.34 },
+            { x: size * 0.40, y: size * 0.42, r: size * 0.35, a: 0.25 },
+            { x: size * 0.60, y: size * 0.45, r: size * 0.36, a: 0.25 }
+          ],
+          (g, a) => {
+            g.addColorStop(0, `rgba(120, 28, 50, ${a})`);
+            g.addColorStop(0.45, `rgba(52, 14, 28, ${a * 0.55})`);
+            g.addColorStop(0.80, `rgba(12, 6, 14, ${a * 0.16})`);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+        );
+      },
+      () => {
+        this.spriteSmokeDense = buildCloud(
+          [{ x: size * 0.5, y: size * 0.5, r: size * 0.46, a: 0.38 }],
+          (g, a) => {
+            g.addColorStop(0, `rgba(225, 225, 238, ${a})`);
+            g.addColorStop(0.40, `rgba(160, 160, 178, ${a * 0.52})`);
+            g.addColorStop(0.74, `rgba(80, 75, 95, ${a * 0.20})`);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+        );
       }
-    );
+    ];
 
-    this.spriteSmokeDark = buildCloud(
-      [
-        { x: size * 0.50, y: size * 0.50, r: size * 0.45, a: 0.34 },
-        { x: size * 0.40, y: size * 0.42, r: size * 0.35, a: 0.25 },
-        { x: size * 0.60, y: size * 0.45, r: size * 0.36, a: 0.25 }
-      ],
-      (g, a) => {
-        g.addColorStop(0, `rgba(120, 28, 50, ${a})`);
-        g.addColorStop(0.45, `rgba(52, 14, 28, ${a * 0.55})`);
-        g.addColorStop(0.80, `rgba(12, 6, 14, ${a * 0.16})`);
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      }
-    );
+    if (!onDone) {
+      steps.forEach((fn) => fn());
+      return;
+    }
 
-    this.spriteSmokeDense = buildCloud(
-      [{ x: size * 0.5, y: size * 0.5, r: size * 0.46, a: 0.38 }],
-      (g, a) => {
-        g.addColorStop(0, `rgba(225, 225, 238, ${a})`);
-        g.addColorStop(0.40, `rgba(160, 160, 178, ${a * 0.52})`);
-        g.addColorStop(0.74, `rgba(80, 75, 95, ${a * 0.20})`);
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      }
-    );
+    let idx = 0;
+    const nextStep = () => {
+      if (this.isCompleted) return;
+      steps[idx++]();
+      if (idx < steps.length) requestAnimationFrame(nextStep);
+      else onDone();
+    };
+    requestAnimationFrame(nextStep);
   }
 
   resize() {
