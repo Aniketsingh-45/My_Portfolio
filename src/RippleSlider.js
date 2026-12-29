@@ -54,7 +54,12 @@ export default class RippleSlider {
         (texture) => {
           texture.minFilter = THREE.LinearFilter;
           texture.generateMipmaps = false;
-          resolve(texture);
+          const done = () => resolve(texture);
+          if (texture.image && typeof texture.image.decode === 'function') {
+            texture.image.decode().then(done).catch(done);
+          } else {
+            done();
+          }
         },
         undefined,
         () => resolve(null)
@@ -133,6 +138,7 @@ export default class RippleSlider {
           this.setupMesh();
           this.render();
         }
+        await new Promise((r) => setTimeout(r, 85));
       }
     }
   }
