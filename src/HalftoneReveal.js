@@ -234,12 +234,14 @@ void main() {
     float second = base + 0.5236;
     float tA = coverage(photo(center(p, base), lod, 0.5));
     float tB = coverage(photo(center(p + drift, second) - drift, lod, 0.5));
-    float kA = dots(p, base, pow(tA, 1.9), 0.0, grow);
-    float kB = dots(p + drift, second, clamp(tB * 1.3, 0.0, 1.0) * 0.8, 1.0, grow);
+    float kA = dots(p, base, pow(tA, 1.25), 0.0, grow);
+    float kB = dots(p + drift, second, clamp(tB * 1.42, 0.0, 1.0) * 0.86, 1.0, grow);
     if (dot(uPaper, LUMA) > 0.5) {
       print = uPaper * mix(vec3(1.0), uAccent, kB) * mix(vec3(1.0), uInk, kA);
     } else {
-      print = min(uPaper + uAccent * kB + uInk * kA, vec3(1.0));
+      // Gentle dark-studio tonal base so dark-sweater/hair silhouettes stay visible alongside highlights
+      float silhouetteDot = dots(p, base, 0.22, 0.0, grow) * 0.16;
+      print = min(uPaper + uAccent * max(kB, silhouetteDot) + uInk * kA, vec3(1.0));
     }
   }${withColorMode ? ` else if (dot(uPaper, LUMA) > 0.5) {
     float ac = base - 0.5236;
@@ -386,6 +388,7 @@ export function mountHalftoneReveal(hostEl, options = {}) {
     reverse: Boolean(opts.reverse),
     wander: Boolean(opts.wander),
     clickBurst: opts.clickBurst !== false,
+    keyBackground: Boolean(opts.keyBackground),
     intro: opts.intro !== false
   });
 
@@ -715,7 +718,7 @@ export function mountHalftoneReveal(hostEl, options = {}) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     const sampler = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    if (sampler) {
+    if (settings.keyBackground && sampler) {
       try {
         const edge = measureEdge(sampler, image);
         state.matte = edge.matte;
@@ -723,10 +726,19 @@ export function mountHalftoneReveal(hostEl, options = {}) {
       } catch {
         state.key = 0;
       }
+    } else {
+      state.key = 0;
     }
     state.image = image;
     state.introStart = performance.now();
     wake();
+  };
+  let retried = false;
+  image.onerror = () => {
+    if (!retried) {
+      retried = true;
+      image.src = DEFAULT_SRC;
+    }
   };
   image.src = settings.src;
 
@@ -777,8 +789,12 @@ export function mountHalftoneReveal(hostEl, options = {}) {
       cancelAnimationFrame(raf);
       raf = 0;
     }
-  });
+  }, { rootMargin: '180px 0px' });
   intersection.observe(root);
+  const initRect = root.getBoundingClientRect();
+  if (initRect.top < window.innerHeight + 180 && initRect.bottom > -180) {
+    visible = true;
+  }
   applyResize();
 
   return {
