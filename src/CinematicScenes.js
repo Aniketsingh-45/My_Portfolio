@@ -540,13 +540,13 @@ export function initJourneyTimeline() {
     });
   }
 
-  // Scrub glowing ribbon + volumetric aura + live tracing comet across scroll
+  // Scrub glowing ribbon + volumetric aura + live tracing comet tightly across scroll
   const tl = gsap.timeline({
     scrollTrigger: {
       trigger: section,
-      start: 'top 72%',
-      end: 'center 52%',
-      scrub: 0.9,
+      start: 'top 76%',
+      end: 'center 50%',
+      scrub: 0.2,
       onUpdate: (self) => {
         if (!cometDot) return;
         const pt = path.getPointAtLength(length * self.progress);
@@ -1081,20 +1081,20 @@ export function initProjectsVault(lenisInstance) {
       const startAngle = i === 0 ? 12 : i === 2 ? -12 : 0;
       const startX = i === 0 ? -24 : i === 2 ? 24 : 0;
       gsap.fromTo(card,
-        { opacity: 0, y: 46, x: startX, rotateY: startAngle, scale: 0.92 },
+        { opacity: 0, y: 24, x: startX, rotateY: startAngle, scale: 0.96 },
         {
           opacity: 1,
           y: 0,
           x: 0,
           rotateY: 0,
           scale: 1,
-          duration: 0.72,
-          delay: i * 0.1,
-          ease: 'power3.out',
+          duration: 0.48,
+          delay: i * 0.06,
+          ease: 'power2.out',
           clearProps: 'transform',
           scrollTrigger: {
             trigger: doorsStage,
-            start: 'top 86%',
+            start: 'top 88%',
             once: true
           }
         }
@@ -1104,23 +1104,23 @@ export function initProjectsVault(lenisInstance) {
 
   if (pullRope) {
     gsap.fromTo(pullRope,
-      { y: -42, opacity: 0 },
+      { y: -28, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.85,
-        ease: 'elastic.out(1, 0.5)',
+        duration: 0.55,
+        ease: 'power2.out',
         clearProps: 'transform',
         scrollTrigger: {
           trigger: doorsStage,
-          start: 'top 84%',
+          start: 'top 86%',
           once: true
         }
       }
     );
   }
 
-  // Continuous scroll-scrubbed depth + subtle ajar tease across all 3 Vault Doors
+  // Subtle responsive scroll depth across all 3 Vault Doors
   gsap.to(doorsStage, {
     y: -14,
     ease: 'none',
@@ -1128,7 +1128,7 @@ export function initProjectsVault(lenisInstance) {
       trigger: section,
       start: 'top bottom',
       end: 'bottom top',
-      scrub: 0.8
+      scrub: 0.2
     }
   });
 
@@ -1662,16 +1662,16 @@ export function initFinaleCurtain() {
   if (portrait) {
     gsap.fromTo(
       portrait,
-      { scale: 0.96, y: 18 },
+      { scale: 0.97, y: 12 },
       {
-        scale: 1.03,
+        scale: 1.02,
         y: 0,
         ease: 'none',
         scrollTrigger: {
           trigger: section,
           start: 'top bottom',
           end: 'bottom top',
-          scrub: 1
+          scrub: 0.2
         }
       }
     );
