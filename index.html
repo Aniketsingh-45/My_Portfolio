@@ -54,18 +54,9 @@
     </div>
   </div>
 
-  <!-- Cinematic Particle Preloader (Loading Screen Only) -->
+  <!-- Cinematic Particle Preloader (Unified Single-Canvas Pipeline) -->
   <div id="preloader" class="cinematic-preloader">
     <canvas id="intro-canvas"></canvas>
-
-    <!-- Center Stage: Cutout Portrait & Rim Glow -->
-    <div class="intro-stage" id="intro-stage">
-      <div class="intro-portrait-glow"></div>
-      <img src="/me.png" alt="Aniket Singh" id="intro-portrait" class="intro-portrait" />
-    </div>
-
-    <!-- Foreground Volumetric Fog Layer (Curls in front of portrait & sweeps on exit) -->
-    <canvas id="intro-fg-canvas"></canvas>
 
     <!-- Minimal Subtle HUD Overlay (Skip button only) -->
     <div class="intro-hud" id="intro-hud">
@@ -1773,12 +1764,12 @@
                 <div class="project-media-slider">
                   <picture>
                     <source srcset="./projects/resusmart-1.webp" type="image/webp"><img src="./projects/resusmart-1.png"
-                      alt="ResuSmart 1" class="slide-item active" decoding="async" />
+                      alt="ResuSmart 1" class="slide-item active" loading="lazy" decoding="async" />
                   </picture>
                   <picture>
                     <source srcset="./projects/resusmart-2.webp" type="image/webp"><img
                       src="./projects/resusmart-2.png" alt="ResuSmart 2" class="slide-item"
-                      decoding="async" />
+                      loading="lazy" decoding="async" />
                   </picture>
                   <video class="slide-item" muted loop playsinline preload="none">
                     <source src="./projects/resusmart-demo.webm" type="video/webm">
@@ -1810,7 +1801,7 @@
                 <div class="project-media-slider">
                   <picture>
                     <source srcset="./projects/aapda.webp" type="image/webp"><img src="./projects/aapda.jpg"
-                      alt="AAPDA-MITRA" class="slide-item active" loading="lazy" />
+                      alt="AAPDA-MITRA" class="slide-item active" loading="lazy" decoding="async" />
                   </picture>
                 </div>
                 <div class="project-overlay">
