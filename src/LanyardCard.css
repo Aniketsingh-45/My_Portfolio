@@ -1,0 +1,341 @@
+.lanyard-stage {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lanyard-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 605px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.lanyard-canvas-wrap.is-dragging {
+  cursor: grabbing;
+}
+
+.lanyard-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.lanyard-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: -6px;
+  z-index: 4;
+}
+
+.lanyard-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 45, 85, 0.34);
+  background: rgba(16, 8, 18, 0.86);
+  color: #f4f2f7;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lanyard-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 45, 85, 0.72);
+  background: rgba(255, 45, 85, 0.14);
+  box-shadow: 0 6px 20px rgba(255, 45, 85, 0.18);
+}
+
+.lanyard-btn:active {
+  transform: scale(0.97);
+}
+
+.lanyard-btn--primary {
+  background: linear-gradient(135deg, rgba(255, 45, 85, 0.22), rgba(255, 107, 53, 0.14));
+  border-color: rgba(255, 45, 85, 0.56);
+}
+
+.lanyard-hint {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(240, 238, 245, 0.45);
+  margin-top: 2px;
+}
+
+/* Fallback card if WebGL is unavailable */
+.lanyard-fallback {
+  width: 340px;
+  max-width: 100%;
+  border-radius: 18px;
+  padding: 12px;
+  background: rgba(16, 10, 20, 0.9);
+  border: 1px solid rgba(255, 45, 85, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lanyard-fallback img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 12px;
+}
+
+.lanyard-btn--pass {
+  border-color: rgba(0, 240, 255, 0.36);
+  background: rgba(12, 16, 26, 0.88);
+}
+
+.lanyard-btn--pass:hover {
+  border-color: rgba(0, 240, 255, 0.78);
+  background: rgba(0, 240, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 240, 255, 0.18);
+}
+
+/* Digital QR & Code 128B Pass Modal */
+.lanyard-pass-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+}
+
+body.lanyard-pass-open .target-cursor-wrapper {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.lanyard-pass-modal.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.lanyard-pass-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 2, 6, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.lanyard-pass-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 404px;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  border-radius: 22px;
+  padding: 24px 22px 22px;
+  background: radial-gradient(circle at 18% 8%, rgba(255, 45, 85, 0.18), transparent 48%),
+    linear-gradient(165deg, rgba(16, 10, 18, 0.98) 0%, rgba(8, 5, 10, 0.99) 100%);
+  border: 1px solid rgba(255, 45, 85, 0.34);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  color: #f6f4fa;
+  text-align: center;
+  transform: translateY(12px) scale(0.97);
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lanyard-pass-modal.is-open .lanyard-pass-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.lanyard-pass-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f6f4fa;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.lanyard-pass-close:hover {
+  border-color: rgba(255, 45, 85, 0.72);
+  background: rgba(255, 45, 85, 0.18);
+  transform: scale(1.06);
+}
+
+.lanyard-pass-eyebrow {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #ff6b8b;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.lanyard-pass-title {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.lanyard-pass-sub {
+  margin: 4px 0 14px;
+  font-size: 12.5px;
+  color: rgba(244, 240, 250, 0.68);
+}
+
+.lanyard-pass-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.lanyard-pass-tab {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 240, 250, 0.76);
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.lanyard-pass-tab.is-active {
+  border-color: rgba(255, 45, 85, 0.78);
+  background: rgba(255, 45, 85, 0.22);
+  color: #ffffff;
+}
+
+.lanyard-pass-qr-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.lanyard-pass-qr-canvas {
+  display: block;
+  width: 210px;
+  height: 210px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.lanyard-pass-url {
+  margin: 10px auto 14px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: #7eeeff;
+  letter-spacing: 0.02em;
+  word-break: break-all;
+}
+
+.lanyard-pass-barcode-plate {
+  padding: 10px 12px 8px;
+  border-radius: 14px;
+  background: #ffffff;
+  margin-bottom: 14px;
+}
+
+.lanyard-pass-barcode-canvas {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 52px;
+  margin: 0 auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.lanyard-pass-barcode-label {
+  margin-top: 5px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #14101c;
+}
+
+.lanyard-pass-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lanyard-pass-actions a.lanyard-btn {
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .lanyard-canvas-wrap {
+    height: clamp(480px, 130vw, 560px);
+  }
+
+  .lanyard-btn {
+    height: 33px;
+    padding: 0 12px;
+    font-size: 10.5px;
+  }
+
+  .lanyard-pass-dialog {
+    padding: 20px 16px 18px;
+    border-radius: 18px;
+  }
+
+  .lanyard-pass-qr-canvas {
+    width: 188px;
+    height: 188px;
+  }
+}
