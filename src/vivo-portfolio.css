@@ -6965,8 +6965,8 @@ main > .marquee-section.dark,
 
 /* Expand wide interior grids cleanly across the unified horizontal track */
 .about-grid {
-  grid-template-columns: 1.25fr 0.75fr;
-  gap: clamp(32px, 4vw, 72px);
+  grid-template-columns: 1.10fr 0.90fr;
+  gap: clamp(32px, 4vw, 64px);
 }
 
 .about-text {
