@@ -8,7 +8,6 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import TargetCursor from './TargetCursor.js';
 import BubbleMenu from './BubbleMenu.js';
-import { mountProfileCard } from './ProfileCard.js';
 import { initBorderGlow } from './BorderGlow.js';
 import { initVengenceMusicPlayer } from './js/music-player.js';
 import { CinematicIntro } from './CinematicIntro.js';
@@ -579,32 +578,26 @@ async function initBelowFoldFeatures() {
   }
   const aboutCardHost = document.getElementById('about-profile-card');
   if (aboutCardHost) {
-    mountProfileCard(aboutCardHost, {
-      name: 'Aniket Singh',
-      title: 'AI / ML Engineer',
-      handle: 'aniketsingh45',
-      status: 'Online',
-      statusColor: '#22c55e',
-      contactText: 'Contact',
-      avatarUrl: './about/about-decoding.jpg',
-      iconUrl: './about/card-pattern.svg',
-      miniAvatarUrl: './about/about-decoding-mini.jpg',
-      backdropColor: '#221426',
-      holo: 0.78,
-      glare: 0.45,
-      tiltStrength: 12,
-      parallax: 8,
-      radius: 16,
-      enableTilt: true,
-      intro: true,
-      showUserInfo: true,
-      enableMobileTilt: false,
-      theme: 'dark',
-      onContactClick: () => {
-        const contactSection = document.getElementById('contact');
-        if (contactSection) lenis.scrollTo(contactSection, { offset: -80 });
-      }
-    });
+    import('./LanyardCard.js')
+      .then(({ mountLanyardCard }) => {
+        if (!document.getElementById('about-profile-card')) return;
+        mountLanyardCard(aboutCardHost, {
+          name: 'Aniket Singh',
+          title: 'AI / ML Engineer',
+          handle: 'aniketsingh45',
+          status: 'Online',
+          statusColor: '#22c55e',
+          frontUrl: './about/about-decoding.jpg',
+          miniAvatarUrl: './about/about-decoding-mini.jpg',
+          cartoonAvatarUrl: './about/about-cartoon-avatar.jpg',
+          onContactClick: () => {
+            const contactSection = document.getElementById('contact');
+            if (contactSection) lenis.scrollTo(contactSection, { offset: -80 });
+          }
+        });
+        window.__syncTargetCursor?.();
+      })
+      .catch(() => {});
   }
 
   await nextFrame();
