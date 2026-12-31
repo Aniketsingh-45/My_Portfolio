@@ -540,13 +540,13 @@ export function initJourneyTimeline() {
     });
   }
 
-  // Scrub glowing ribbon + volumetric aura + live tracing comet tightly across scroll
+  // Scrub glowing ribbon + volumetric aura + live tracing comet smoothly across scroll
   const tl = gsap.timeline({
     scrollTrigger: {
       trigger: section,
-      start: 'top 76%',
-      end: 'center 50%',
-      scrub: 0.2,
+      start: 'top 78%',
+      end: 'center 48%',
+      scrub: 0.55,
       onUpdate: (self) => {
         if (!cometDot) return;
         const pt = path.getPointAtLength(length * self.progress);
@@ -574,12 +574,12 @@ export function initJourneyTimeline() {
       {
         scale: 1,
         opacity: 1,
-        duration: 0.5,
-        delay: idx * 0.12,
-        ease: 'back.out(1.7)',
+        duration: 0.80,
+        delay: idx * 0.14,
+        ease: 'power3.out',
         scrollTrigger: {
           trigger: ribbonWrap,
-          start: 'top 82%',
+          start: 'top 84%',
           once: true
         }
       }
@@ -788,6 +788,7 @@ export function initProjectsVault(lenisInstance) {
     if (!backdrop || !modal) return;
 
     const modalTitle = document.getElementById('modal-title');
+    const modalLiveLink = document.getElementById('modal-live-link');
     const modalLink = document.getElementById('modal-link');
     const modalTags = document.getElementById('modal-tags');
     const modalBlurb = document.getElementById('modal-blurb');
@@ -817,13 +818,19 @@ export function initProjectsVault(lenisInstance) {
     }
 
     if (modalTitle) modalTitle.textContent = title;
+    if (modalLiveLink) {
+      modalLiveLink.removeAttribute('href');
+      modalLiveLink.hidden = true;
+    }
     if (modalLink) {
       if (linkUrl) {
         modalLink.href = linkUrl;
         modalLink.rel = 'noopener noreferrer';
         modalLink.textContent = linkLabel || 'Open \u2197';
+        modalLink.hidden = false;
         modalLink.style.display = 'inline-flex';
       } else {
+        modalLink.hidden = true;
         modalLink.style.display = 'none';
       }
     }
@@ -1088,13 +1095,13 @@ export function initProjectsVault(lenisInstance) {
           x: 0,
           rotateY: 0,
           scale: 1,
-          duration: 0.48,
-          delay: i * 0.06,
-          ease: 'power2.out',
+          duration: 0.88,
+          delay: i * 0.09,
+          ease: 'power3.out',
           clearProps: 'transform',
           scrollTrigger: {
             trigger: doorsStage,
-            start: 'top 88%',
+            start: 'top 90%',
             once: true
           }
         }
@@ -1108,12 +1115,12 @@ export function initProjectsVault(lenisInstance) {
       {
         y: 0,
         opacity: 1,
-        duration: 0.55,
-        ease: 'power2.out',
+        duration: 0.85,
+        ease: 'power3.out',
         clearProps: 'transform',
         scrollTrigger: {
           trigger: doorsStage,
-          start: 'top 86%',
+          start: 'top 88%',
           once: true
         }
       }
@@ -1128,7 +1135,7 @@ export function initProjectsVault(lenisInstance) {
       trigger: section,
       start: 'top bottom',
       end: 'bottom top',
-      scrub: 0.2
+      scrub: 0.55
     }
   });
 
