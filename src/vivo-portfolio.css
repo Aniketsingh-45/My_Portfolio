@@ -3235,6 +3235,8 @@ button.gh-cell:focus-visible {
 
 .li-bridge-svg {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   height: 24px;
   overflow: visible;
 }
@@ -3949,7 +3951,9 @@ footer {
 #project-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 0, 8, 0.9);
+  background: rgba(3, 0, 6, 0.93);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 10000;
   opacity: 0;
   pointer-events: none;
@@ -3964,28 +3968,23 @@ footer {
 #project-modal {
   position: fixed;
   z-index: 10001;
-  background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: linear-gradient(155deg, rgba(16, 4, 13, 0.98) 0%, rgba(8, 2, 10, 0.99) 100%);
+  border: 1px solid rgba(255, 45, 85, 0.34);
   border-radius: 24px;
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-  cursor: none !important;
+  box-shadow: 0 32px 96px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) scale(0.95);
   width: 90vw;
-  max-width: 600px;
-  height: 80vh;
-  max-height: 700px;
+  max-width: 620px;
+  height: 82vh;
+  max-height: 720px;
   transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-#project-modal * {
-  cursor: none !important;
 }
 
 #project-modal.active {
@@ -4221,6 +4220,56 @@ footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+#project-modal #modal-link,
+#project-modal #modal-live-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
+}
+
+#project-modal #modal-link[hidden],
+#project-modal #modal-live-link[hidden] {
+  display: none !important;
+}
+
+#project-modal #modal-link {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f2f7;
+}
+
+#project-modal #modal-link:hover {
+  border-color: rgba(255, 45, 85, 0.72);
+  background: rgba(255, 45, 85, 0.2);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+#project-modal #modal-live-link {
+  border: 1px solid rgba(255, 45, 85, 0.65);
+  background: rgba(255, 45, 85, 0.18);
+  color: #ffffff;
+}
+
+#project-modal #modal-live-link:hover {
+  background: #ff2d55;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(255, 45, 85, 0.35);
 }
 
 #modal-title {
@@ -4599,6 +4648,82 @@ footer {
 
   #linkedin-popover {
     padding: 0 !important;
+  }
+
+  .linkedin-connect-card {
+    padding: 18px 15px;
+    border-radius: 18px;
+  }
+
+  .li-top-bar {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .li-top-pills {
+    gap: 5px;
+    justify-content: flex-end;
+  }
+
+  .li-conn-pill,
+  .li-open-pill {
+    font-size: 8.5px;
+    padding: 4px 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .li-banner-strip {
+    padding: 7px 10px;
+    margin-bottom: 12px;
+  }
+
+  .li-banner-role {
+    font-size: 9px;
+  }
+
+  .li-banner-motto {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+
+  .li-identity-row {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .li-avatar-orbit {
+    width: 60px;
+    height: 60px;
+  }
+
+  .li-avatar-img {
+    width: 54px;
+    height: 54px;
+  }
+
+  .li-name {
+    font-size: 18px;
+  }
+
+  .li-headline {
+    font-size: 11.5px;
+  }
+
+  .li-signal-bridge {
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 14px;
+  }
+
+  .li-actions-row {
+    gap: 8px;
+  }
+
+  .li-connect-btn {
+    min-width: 0;
+    font-size: 12px;
+    padding: 11px 14px;
   }
 }
 
