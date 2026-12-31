@@ -14,10 +14,10 @@ import { CinematicIntro } from './CinematicIntro.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Initialize Lenis for smooth scrolling (excluding internal popup scrollers)
+// Initialize Lenis for silky, editorial smooth scrolling (excluding internal popup scrollers)
 const lenis = new Lenis({
-  lerp: 0.22,
-  wheelMultiplier: 1.0,
+  lerp: 0.095,
+  wheelMultiplier: 0.90,
   smoothWheel: true,
   prevent: (node) => Boolean(node?.closest?.('[data-lenis-prevent], #vault-popup-scroll, #project-modal, #cmd-list')),
 });
@@ -473,20 +473,21 @@ function initHeroAndNav() {
     lastY = y;
   });
 
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener('click', e => {
-      const href = link.getAttribute('href');
-      if (!href || href === '#') return;
-      e.preventDefault();
-      const target = document.querySelector(href);
-      if (!target) return;
-      const openDoorKey = link.dataset.openDoor;
-      if (openDoorKey && window.__openVaultDoor) {
-        window.__openVaultDoor(openDoorKey, true);
-      } else {
-        lenis.scrollTo(target, { offset: -80 });
-      }
-    });
+  // Delegated anchor smooth-scroll handler: never hijack external/dynamic links (e.g. #modal-link, carousel CTAs)
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[href^="#"]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    if (!href || href === '#' || !href.startsWith('#') || link.target === '_blank' || link.hasAttribute('download')) return;
+    const target = document.querySelector(href);
+    if (!target) return;
+    e.preventDefault();
+    const openDoorKey = link.dataset.openDoor;
+    if (openDoorKey && window.__openVaultDoor) {
+      window.__openVaultDoor(openDoorKey, true);
+    } else {
+      lenis.scrollTo(target, { offset: -80 });
+    }
   });
 
   document.getElementById('back-to-top')?.addEventListener('click', () => lenis.scrollTo(0));
@@ -529,50 +530,53 @@ async function initBelowFoldFeatures() {
   belowFoldInitialized = true;
   const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-  // Scroll progress bar tracks scroll crisply
+  // Scroll progress bar glides smoothly
   gsap.to(scrollProg, {
     scaleX: 1,
     ease: 'none',
-    scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 0.15 }
+    scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 0.35 }
   });
 
   ensureHeroPinTrigger();
 
-  // Clean editorial heading wipe
+  // Bind contact & LinkedIn morph drawers immediately so early clicks never miss
+  initContactMorphing();
+
+  // Unhurried, editorial section heading reveal
   gsap.utils.toArray('.section-title').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, y: 12, clipPath: 'inset(0 0 100% 0)' },
+      { opacity: 0, y: 24, clipPath: 'inset(0 0 100% 0)' },
       {
-        opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.45, ease: 'power2.out',
+        opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.85, ease: 'power3.out',
         clearProps: 'transform,clipPath',
-        scrollTrigger: { trigger: el, start: 'top 94%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 92%', once: true }
       }
     );
   });
 
-  // Section eyebrows enter crisply without vertical drop
+  // Section eyebrows glide in softly
   gsap.utils.toArray('.section-eyebrow').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, x: -10, y: 0 },
+      { opacity: 0, x: -16, y: 0 },
       {
-        opacity: 1, x: 0, y: 0, duration: 0.36, ease: 'power2.out',
+        opacity: 1, x: 0, y: 0, duration: 0.72, ease: 'power3.out',
         clearProps: 'transform,willChange',
-        scrollTrigger: { trigger: el, start: 'top 94%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 92%', once: true }
       }
     );
   });
 
   await nextFrame();
 
-  // Crisp #about prose entrance
+  // Smooth #about prose emergence
   const aboutParagraphs = gsap.utils.toArray('#about .about-text p');
   if (aboutParagraphs.length) {
     gsap.fromTo(aboutParagraphs,
-      { opacity: 0, y: 12 },
+      { opacity: 0, y: 22 },
       {
-        opacity: 1, y: 0, duration: 0.42, stagger: 0.06, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.85, stagger: 0.09, ease: 'power3.out',
         clearProps: 'transform',
-        scrollTrigger: { trigger: '#about .about-text', start: 'top 94%', once: true }
+        scrollTrigger: { trigger: '#about .about-text', start: 'top 92%', once: true }
       }
     );
   }
@@ -602,68 +606,68 @@ async function initBelowFoldFeatures() {
 
   await nextFrame();
 
-  // Generic fade-up elements (natural crisp settle without slow float)
-  gsap.set('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', { opacity: 0, y: 14 });
+  // Smooth luxury fade-up cadence across all generic section reveals
+  gsap.set('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', { opacity: 0, y: 22 });
   ScrollTrigger.batch('.reveal-up:not(#about .about-text p):not(.section-eyebrow):not(.about-visual)', {
-    start: 'top bottom+=80', once: true,
+    start: 'top bottom+=90', once: true,
     onEnter: batch => gsap.to(batch, {
-      opacity: 1, y: 0, duration: 0.42, stagger: 0.03, ease: 'power2.out',
+      opacity: 1, y: 0, duration: 0.82, stagger: 0.055, ease: 'power3.out',
       clearProps: 'transform,willChange'
     })
   });
 
-  // Trigger About profile visual with #about entry so tall mobile copy never leaves it hidden below fold
+  // Trigger About profile visual gently with #about entry
   const aboutVisual = document.querySelector('#about .about-visual.reveal-up');
   if (aboutVisual) {
-    gsap.set(aboutVisual, { opacity: 0, y: 14 });
+    gsap.set(aboutVisual, { opacity: 0, y: 24 });
     ScrollTrigger.create({
       trigger: '#about',
       start: 'top 92%',
       once: true,
       onEnter: () => gsap.to(aboutVisual, {
-        opacity: 1, y: 0, duration: 0.45, delay: 0.05, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.95, delay: 0.08, ease: 'power3.out',
         clearProps: 'transform,willChange'
       })
     });
   }
 
-  // About facts & focus crisp emergence
-  gsap.set('.fact-card, .focus-card', { opacity: 0, y: 12 });
+  // About facts & focus soft deceleration
+  gsap.set('.fact-card, .focus-card', { opacity: 0, y: 20 });
   ScrollTrigger.batch('.fact-card, .focus-card', {
     start: 'top bottom+=280', once: true,
     onEnter: batch => gsap.to(batch, {
-      opacity: 1, y: 0, duration: 0.40, stagger: 0.03, ease: 'power2.out',
+      opacity: 1, y: 0, duration: 0.78, stagger: 0.045, ease: 'power3.out',
       clearProps: 'transform'
     })
   });
 
-  // How I Work (#workflow): pipeline rail fill + staggered stage emergence
+  // How I Work (#workflow): fluid rail fill + unhurried stage cards
   const workflowCards = gsap.utils.toArray('#workflow .tool-card');
   if (workflowCards.length) {
     gsap.fromTo('#workflow .workflow-rail-fill',
       { scaleX: 0 },
       {
-        scaleX: 1, duration: 0.55, ease: 'power2.out',
+        scaleX: 1, duration: 1.05, ease: 'power3.out',
         scrollTrigger: { trigger: '#workflow', start: 'top 92%', once: true }
       }
     );
     gsap.fromTo(workflowCards,
-      { opacity: 0, y: 14 },
+      { opacity: 0, y: 22 },
       {
-        opacity: 1, y: 0, duration: 0.42, stagger: 0.05, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.82, stagger: 0.075, ease: 'power3.out',
         clearProps: 'transform',
         scrollTrigger: { trigger: '#workflow', start: 'top 92%', once: true }
       }
     );
   }
 
-  // Now & Active (#current-doing): staggered emergence + meter + counter roll-up
+  // Now & Active (#current-doing): graceful emergence + meter + counter roll-up
   const currentCards = gsap.utils.toArray('#current-doing .current-card');
   if (currentCards.length) {
     gsap.fromTo(currentCards,
-      { opacity: 0, y: 14 },
+      { opacity: 0, y: 24 },
       {
-        opacity: 1, y: 0, duration: 0.42, stagger: 0.05, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out',
         clearProps: 'transform',
         scrollTrigger: { trigger: '#current-doing', start: 'top 92%', once: true }
       }
@@ -677,18 +681,18 @@ async function initBelowFoldFeatures() {
 
       gsap.fromTo(bar, { scaleX: 0 }, {
         scaleX: targetScale,
-        duration: 0.75,
-        delay: i * 0.08,
-        ease: 'power2.out',
+        duration: 1.15,
+        delay: i * 0.10,
+        ease: 'power3.out',
         scrollTrigger: { trigger: '#current-doing', start: 'top 86%', once: true }
       });
 
       if (pctEl && targetPct > 0) {
         gsap.to(counter, {
           val: targetPct,
-          duration: 0.75,
-          delay: i * 0.08,
-          ease: 'power2.out',
+          duration: 1.15,
+          delay: i * 0.10,
+          ease: 'power3.out',
           scrollTrigger: { trigger: '#current-doing', start: 'top 86%', once: true },
           onUpdate: () => {
             pctEl.textContent = `${Math.round(counter.val)}%`;
@@ -698,20 +702,20 @@ async function initBelowFoldFeatures() {
     });
   }
 
-  // Timeline vertical line progress (mobile fallback)
+  // Timeline vertical line progress (smooth scrub)
   gsap.to('#timeline-progress', {
     height: '100%', ease: 'none',
-    scrollTrigger: { trigger: '.timeline', start: 'top center', end: 'bottom center', scrub: 0.25 }
+    scrollTrigger: { trigger: '.timeline', start: 'top center', end: 'bottom center', scrub: 0.55 }
   });
 
-  // Experience (#experience): sequential cards synced cleanly
+  // Experience (#experience): calm sequential cards
   gsap.utils.toArray('.timeline-content').forEach((el) => {
     gsap.fromTo(el,
-      { opacity: 0, y: 14 },
+      { opacity: 0, y: 24 },
       {
-        opacity: 1, y: 0, duration: 0.42, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.88, ease: 'power3.out',
         clearProps: 'transform',
-        scrollTrigger: { trigger: el, start: 'top 94%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 92%', once: true }
       }
     );
   });
@@ -722,9 +726,9 @@ async function initBelowFoldFeatures() {
   const ghPanels = gsap.utils.toArray('#github .github-panel-surface');
   if (ghPanels.length) {
     gsap.fromTo(ghPanels,
-      { opacity: 0, y: 16 },
+      { opacity: 0, y: 24 },
       {
-        opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out',
         clearProps: 'transform',
         scrollTrigger: { trigger: '.github-command-deck', start: 'top 90%', once: true }
       }
@@ -733,9 +737,9 @@ async function initBelowFoldFeatures() {
   const contactPanel = document.querySelector('.contact-form-panel');
   if (contactPanel) {
     gsap.fromTo(contactPanel,
-      { opacity: 0, y: 16 },
+      { opacity: 0, y: 24 },
       {
-        opacity: 1, y: 0, duration: 0.45, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.85, ease: 'power3.out',
         clearProps: 'transform,willChange',
         scrollTrigger: { trigger: contactPanel, start: 'top 90%', once: true }
       }
@@ -754,14 +758,14 @@ async function initBelowFoldFeatures() {
   }
 
   // Skill badges entrance + single delegated lightweight pointer glare
-  gsap.set('.skill-badge', { opacity: 0, y: 12 });
+  gsap.set('.skill-badge', { opacity: 0, y: 18 });
   ScrollTrigger.batch('.skill-badge', {
     start: 'top 92%', once: true,
     onEnter: batch => {
       gsap.to(batch, {
         opacity: 1, y: 0,
-        duration: 0.40, stagger: { each: 0.025, from: 'start', grid: 'auto' },
-        ease: 'power2.out',
+        duration: 0.76, stagger: { each: 0.032, from: 'start', grid: 'auto' },
+        ease: 'power3.out',
         clearProps: 'transform,willChange'
       });
     }
@@ -833,19 +837,19 @@ async function initBelowFoldFeatures() {
   // Contact section heading
   gsap.utils.toArray('.contact-info .section-title').forEach(el => {
     gsap.fromTo(el,
-      { opacity: 0, y: 16 },
+      { opacity: 0, y: 22 },
       {
-        opacity: 1, y: 0, duration: 0.45, ease: 'power2.out',
+        opacity: 1, y: 0, duration: 0.85, ease: 'power3.out',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true }
       }
     );
   });
 
-  // Crisp footer entrance (triggers cleanly on enter without sluggish bounce)
-  gsap.fromTo('.footer-col, .footer-logo', { opacity: 0, y: 14 }, {
-    opacity: 1, y: 0, duration: 0.40, stagger: 0.04, ease: 'power2.out',
+  // Smooth footer entrance
+  gsap.fromTo('.footer-col, .footer-logo', { opacity: 0, y: 20 }, {
+    opacity: 1, y: 0, duration: 0.82, stagger: 0.06, ease: 'power3.out',
     clearProps: 'transform,willChange',
-    scrollTrigger: { trigger: 'footer', start: 'top bottom-=16', once: true }
+    scrollTrigger: { trigger: 'footer', start: 'top bottom-=12', once: true }
   });
 
   if (!musicPlayerInitialized) {
@@ -896,7 +900,6 @@ async function initBelowFoldFeatures() {
     initProjectSliders();
     initProjectModal();
     initBorderGlow();
-    initContactMorphing();
     if (typeof window.requestIdleCallback === 'function') {
       window.requestIdleCallback(() => { if (!isActivelyScrolling) ScrollTrigger.refresh(); });
     } else {
@@ -1075,7 +1078,8 @@ function initProjectSliders() {
 //  CONTACT & LINKEDIN MORPHING POPOVERS
 // ═══════════════════════════════════════════════════════════════
 function createMorphPopover({ triggerBtn, dockCloseBtn, popover, contentEl, closeBtns = [], openPadding = '32px', onBeforeOpen }) {
-  if (!triggerBtn || !popover || !contentEl) return null;
+  if (!triggerBtn || !popover || !contentEl || popover.dataset.morphBound) return null;
+  popover.dataset.morphBound = 'true';
   let isOpen = false;
 
   const showTriggerSlot = () => {
@@ -1364,6 +1368,7 @@ function initProjectModal() {
   if (!modal || !backdrop) return;
 
   const modalTitle = document.getElementById('modal-title');
+  const modalLiveLink = document.getElementById('modal-live-link');
   const modalLink = document.getElementById('modal-link');
   const modalTags = document.getElementById('modal-tags');
   const modalBlurb = document.getElementById('modal-blurb');
@@ -1383,19 +1388,37 @@ function initProjectModal() {
       const imgEl = card.querySelector('img.active') || card.querySelector('img');
       const visualCover = card.querySelector('.project-visual-cover');
       const title = card.querySelector('.project-name')?.textContent || card.querySelector('.overlay-title')?.textContent;
+      const liveEl = card.querySelector('.project-live-btn');
       const linkEl = card.querySelector('.project-link-btn');
       const tagsHTML = card.querySelector('.project-tags')?.innerHTML || '';
       const blurb = card.querySelector('.project-blurb')?.innerHTML || '';
       const desc = card.querySelector('.project-desc')?.innerHTML || '';
 
       if (title) modalTitle.textContent = title;
-      if (linkEl && linkEl.href) {
-        modalLink.href = linkEl.href;
-        modalLink.rel = 'noopener noreferrer';
-        modalLink.textContent = linkEl.textContent?.trim() || 'GitHub \u2197';
-        modalLink.style.display = 'inline-flex';
-      } else {
-        modalLink.style.display = 'none';
+      if (modalLiveLink) {
+        const liveHref = liveEl?.getAttribute('href');
+        if (liveHref && liveHref !== '#') {
+          modalLiveLink.href = liveHref;
+          modalLiveLink.rel = 'noopener noreferrer';
+          modalLiveLink.textContent = liveEl.textContent?.trim() || 'Live App \u2197';
+          modalLiveLink.hidden = false;
+        } else {
+          modalLiveLink.removeAttribute('href');
+          modalLiveLink.hidden = true;
+        }
+      }
+      if (modalLink) {
+        const linkHref = linkEl?.getAttribute('href');
+        if (linkHref && linkHref !== '#') {
+          modalLink.href = linkHref;
+          modalLink.rel = 'noopener noreferrer';
+          modalLink.textContent = linkEl.textContent?.trim() || 'GitHub \u2197';
+          modalLink.hidden = false;
+          modalLink.style.display = 'inline-flex';
+        } else {
+          modalLink.hidden = true;
+          modalLink.style.display = 'none';
+        }
       }
       modalTags.innerHTML = tagsHTML;
       modalBlurb.innerHTML = blurb;
@@ -1470,6 +1493,12 @@ function initProjectModal() {
 
   closeBtn.addEventListener('click', closeModal);
   backdrop.addEventListener('click', closeModal);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('active')) {
+      e.stopImmediatePropagation();
+      closeModal();
+    }
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════
