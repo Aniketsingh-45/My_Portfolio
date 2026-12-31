@@ -37,7 +37,13 @@ function loadImageSafe(src) {
   return new Promise((resolve) => {
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(() => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
     img.onerror = () => resolve(null);
     img.src = src;
   });
@@ -1253,11 +1259,17 @@ export function mountLanyardCard(container, options = {}) {
   ]).then(([frontImg, miniImg, cartoonImg]) => {
     if (!alive) return;
     paintFrontTexture(frontCanvas, frontImg, miniImg, opts);
-    paintBackTexture(backCanvas, cartoonImg);
     frontTex.needsUpdate = true;
-    backTex.needsUpdate = true;
-    syncSize();
-    wake();
+    requestAnimationFrame(() => {
+      if (!alive) return;
+      paintBackTexture(backCanvas, cartoonImg);
+      backTex.needsUpdate = true;
+      requestAnimationFrame(() => {
+        if (!alive) return;
+        syncSize();
+        wake();
+      });
+    });
   });
 
   // Pointer drag, spin & click-to-flip handlers (scroll-friendly on touch!)
