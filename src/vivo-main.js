@@ -217,6 +217,9 @@ function preloadRemainingFrames() {
 // ═══════════════════════════════════════════════════════════════
 //  CINEMATIC INTRO & PRELOADER ORCHESTRATION
 // ═══════════════════════════════════════════════════════════════
+let scenesModPromise = null;
+let lanyardModPromise = null;
+
 function initCinematicIntro() {
   document.body.style.overflow = 'hidden';
 
@@ -243,6 +246,15 @@ function initCinematicIntro() {
       initVengenceMusicPlayer();
     }
   }, 1450);
+
+  // Pre-fetch heavy JS chunks during calm preloader gaps so scroll & hero handoff stay free of 500ms+ parse stalls
+  setTimeout(() => {
+    if (!lanyardModPromise) lanyardModPromise = import('./LanyardCard.js').catch(() => null);
+  }, 1850);
+
+  setTimeout(() => {
+    if (!scenesModPromise) scenesModPromise = import('./CinematicScenes.js').catch(() => null);
+  }, 2250);
 
   setTimeout(() => {
     if (document.fonts?.ready) {
@@ -335,6 +347,15 @@ function drawFrame(idx) {
   const img = best.img;
   const { width: cw, height: ch } = frameCanvas;
   const iw = img.naturalWidth, ih = img.naturalHeight;
+  if (ih > iw && cw > ch) {
+    // Portrait fallback on wide screens: keep un-cropped dark matte & balanced right framing
+    ctx.fillStyle = '#06000a';
+    ctx.fillRect(0, 0, cw, ch);
+    const scale = Math.min(cw / iw, ch / ih);
+    const sw = iw * scale, sh = ih * scale;
+    ctx.drawImage(img, (cw - sw) * 0.72, (ch - sh) * 0.5, sw, sh);
+    return;
+  }
   const scale = Math.max(cw / iw, ch / ih);
   const sw = iw * scale, sh = ih * scale;
   ctx.drawImage(img, (cw - sw) / 2, (ch - sh) * 0.15, sw, sh);
@@ -602,10 +623,10 @@ async function initBelowFoldFeatures() {
   }
   const aboutCardHost = document.getElementById('about-profile-card');
   if (aboutCardHost) {
-    import('./LanyardCard.js')
-      .then(({ mountLanyardCard }) => {
-        if (!document.getElementById('about-profile-card')) return;
-        mountLanyardCard(aboutCardHost, {
+    (lanyardModPromise || import('./LanyardCard.js'))
+      .then((mod) => {
+        if (!mod?.mountLanyardCard || !document.getElementById('about-profile-card')) return;
+        mod.mountLanyardCard(aboutCardHost, {
           name: 'Aniket Singh',
           title: 'AI / ML Engineer',
           handle: 'aniketsingh45',
@@ -881,10 +902,9 @@ async function initBelowFoldFeatures() {
   initCreepyEyes();
   initEasterEgg();
 
-  let scenesPromise = null;
   const getScenes = () => {
-    if (!scenesPromise) scenesPromise = import('./CinematicScenes.js');
-    return scenesPromise;
+    if (!scenesModPromise) scenesModPromise = import('./CinematicScenes.js');
+    return scenesModPromise;
   };
 
   // Helper: initialize heavy sections on near-viewport entry OR quiet non-scrolling idle
