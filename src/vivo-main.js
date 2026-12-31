@@ -115,7 +115,13 @@ function preloadHeroKeyframes() {
         active--;
         if (k < keyframes.length) setTimeout(step, 16);
       };
-      img.onload = () => done(true);
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(() => done(true));
+        } else {
+          done(true);
+        }
+      };
       img.onerror = () => done(false);
       img.src = framePath(idx + 1);
     }
@@ -150,10 +156,16 @@ function preloadRemainingFrames() {
     scrollIdleTimer = setTimeout(() => { isActivelyScrolling = false; }, 240);
   };
   window.addEventListener('scroll', markNativeScroll, { passive: true });
+  window.addEventListener('wheel', markNativeScroll, { passive: true });
+  window.addEventListener('touchmove', markNativeScroll, { passive: true });
 
   const pump = () => {
     if (cursor >= order.length) {
-      if (active === 0) window.removeEventListener('scroll', markNativeScroll);
+      if (active === 0) {
+        window.removeEventListener('scroll', markNativeScroll);
+        window.removeEventListener('wheel', markNativeScroll);
+        window.removeEventListener('touchmove', markNativeScroll);
+      }
       return;
     }
     const vaultOpen = document.getElementById('projects')?.dataset.vaultState === 'open';
@@ -183,9 +195,17 @@ function preloadRemainingFrames() {
           setTimeout(pump, inHeroZone ? 16 : 26);
         } else if (active === 0) {
           window.removeEventListener('scroll', markNativeScroll);
+          window.removeEventListener('wheel', markNativeScroll);
+          window.removeEventListener('touchmove', markNativeScroll);
         }
       };
-      img.onload = () => finish(true);
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(() => finish(true));
+        } else {
+          finish(true);
+        }
+      };
       img.onerror = () => finish(false);
       img.src = framePath(idx + 1);
     }
@@ -936,66 +956,61 @@ async function initBelowFoldFeatures() {
       a.addEventListener('pointerenter', () => { ensureVault?.(); }, { passive: true, once: true });
     });
 
-    // Warm any remaining unmounted sections only when truly idle and NOT scrolling
-    const idleQueue = [ensureExp, ensureVault, ensureGithub, ensureSkills, ensureFinale].filter(Boolean);
+    // Footer HalftoneReveal: pre-mount quietly in background or on near-entry so footer never hitches mid-scroll
+    const portraitContainer = document.getElementById('portrait-particle-container');
+    let ensureFooterHalftone = null;
+    if (portraitContainer) {
+      let halftoneLoaded = false;
+      const initFooterHalftone = async () => {
+        if (halftoneLoaded) return;
+        halftoneLoaded = true;
+        const { mountHalftoneReveal } = await import('./HalftoneReveal.js');
+        mountHalftoneReveal(portraitContainer, {
+          src: './profile.jpg',
+          fit: 'cover',
+          mode: 'duotone',
+          shape: 'dot',
+          cellSize: 5,
+          angle: 45,
+          inkColor: '#f4f1ea',
+          accentColor: '#ff2d55',
+          paperColor: '#09030d',
+          contrast: 1.22,
+          brightness: 0.06,
+          revealRadius: 155,
+          softness: 0.6,
+          linger: 1.8,
+          wander: true,
+          clickBurst: true,
+          keyBackground: false,
+          intro: true
+        });
+      };
+      ensureFooterHalftone = observeNearSection('footer', initFooterHalftone, '600px');
+    }
+
+    // Warm remaining unmounted sections gradually during true idle (start quickly after hero settle)
+    const idleQueue = [ensureExp, ensureGithub, ensureFinale, ensureSkills, ensureVault, ensureFooterHalftone].filter(Boolean);
     const runNextQuiet = () => {
       if (!idleQueue.length) return;
-      const recentlyScrolled = isActivelyScrolling || (performance.now() - lastScrollAt) < 550;
+      const recentlyScrolled = isActivelyScrolling || (performance.now() - lastScrollAt) < 420;
       if (recentlyScrolled || document.hidden) {
-        setTimeout(runNextQuiet, 400);
+        setTimeout(runNextQuiet, 300);
         return;
       }
       const next = idleQueue.shift();
       Promise.resolve(next()).finally(() => {
         if (idleQueue.length) {
           if (typeof window.requestIdleCallback === 'function') {
-            window.requestIdleCallback(() => setTimeout(runNextQuiet, 140));
+            window.requestIdleCallback(() => setTimeout(runNextQuiet, 90));
           } else {
-            setTimeout(runNextQuiet, 220);
+            setTimeout(runNextQuiet, 140);
           }
         }
       });
     };
-    setTimeout(runNextQuiet, 900);
+    setTimeout(runNextQuiet, 1100);
   });
-
-  // Footer HalftoneReveal: pre-mount before reaching footer so portrait is immediately ready & visible
-  const portraitContainer = document.getElementById('portrait-particle-container');
-  if (portraitContainer) {
-    let halftoneLoaded = false;
-    const initFooterHalftone = async () => {
-      if (halftoneLoaded) return;
-      halftoneLoaded = true;
-      const { mountHalftoneReveal } = await import('./HalftoneReveal.js');
-      mountHalftoneReveal(portraitContainer, {
-        src: './profile.jpg',
-        fit: 'cover',
-        mode: 'duotone',
-        shape: 'dot',
-        cellSize: 5,
-        angle: 45,
-        inkColor: '#f4f1ea',
-        accentColor: '#ff2d55',
-        paperColor: '#09030d',
-        contrast: 1.22,
-        brightness: 0.06,
-        revealRadius: 155,
-        softness: 0.6,
-        linger: 1.8,
-        wander: true,
-        clickBurst: true,
-        keyBackground: false,
-        intro: true
-      });
-    };
-    const obs = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        obs.disconnect();
-        initFooterHalftone();
-      }
-    }, { rootMargin: '500px 0px' });
-    obs.observe(portraitContainer);
-  }
 }
 
 function initCreepyEyes() {
