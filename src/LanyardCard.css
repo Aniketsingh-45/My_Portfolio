@@ -13,7 +13,7 @@
 .lanyard-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 605px;
+  height: 625px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -320,7 +320,7 @@ body.lanyard-pass-open .target-cursor-wrapper {
 
 @media (max-width: 640px) {
   .lanyard-canvas-wrap {
-    height: clamp(480px, 130vw, 560px);
+    height: clamp(495px, 134vw, 585px);
   }
 
   .lanyard-btn {
