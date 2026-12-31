@@ -171,14 +171,14 @@ function paintFrontTexture(canvas, photoImg, miniImg, opts) {
   ctx.arc(58, 108, 7.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#f5f4f8';
-  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 29px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText('ENGINEER ID // AS-045', 82, 108);
 
-  ctx.fillStyle = '#ff859a';
-  ctx.font = '700 25px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ff9cb0';
+  ctx.font = '700 28px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
   ctx.fillText('2026', W - 52, 108);
 
@@ -194,34 +194,35 @@ function paintFrontTexture(canvas, photoImg, miniImg, opts) {
   ctx.fillStyle = '#18101c';
   ctx.fillRect(px, py, pw, ph);
   if (photoImg) {
-    ctx.save();
-    ctx.filter = 'contrast(1.06) brightness(1.07) saturate(1.04)';
     drawCoverImage(ctx, photoImg, px, py, pw, ph, 0.14);
-    ctx.restore();
   }
-  // Keep full photo bright and crisp; smooth lower scrim for razor-sharp name legibility
-  const scrim = ctx.createLinearGradient(0, py + ph * 0.68, 0, py + ph);
+  // Keep portrait photo completely natural; minimal lower edge fade only behind name text
+  const scrim = ctx.createLinearGradient(0, py + ph * 0.79, 0, py + ph);
   scrim.addColorStop(0, 'rgba(7, 4, 10, 0)');
-  scrim.addColorStop(0.54, 'rgba(7, 4, 10, 0.62)');
-  scrim.addColorStop(1, 'rgba(7, 4, 10, 0.94)');
+  scrim.addColorStop(0.50, 'rgba(7, 4, 10, 0.48)');
+  scrim.addColorStop(1, 'rgba(7, 4, 10, 0.84)');
   ctx.fillStyle = scrim;
   ctx.fillRect(px, py, pw, ph);
 
   // Name & role inside bottom of portrait window
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  ctx.shadowBlur = 14;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 68px "Space Grotesk", "Inter", sans-serif';
+  ctx.font = '700 72px "Space Grotesk", "Inter", sans-serif';
   ctx.fillText(opts.name, px + 42, py + ph - 96);
 
-  ctx.fillStyle = '#ff7b93';
-  ctx.font = '700 30px "JetBrains Mono", monospace';
-  ctx.fillText(opts.title.toUpperCase(), px + 42, py + ph - 40);
+  ctx.fillStyle = '#ff91a7';
+  ctx.font = '700 32px "JetBrains Mono", monospace';
+  ctx.fillText(opts.title.toUpperCase(), px + 42, py + ph - 38);
+  ctx.restore();
   ctx.restore();
 
   // Sharp glass rim on portrait window
   roundRectPath(ctx, px, py, pw, ph, 44);
   ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
   ctx.stroke();
 
   // Card bottom strip: Mini avatar + Handle + Online badge + Chip
@@ -231,10 +232,10 @@ function paintFrontTexture(canvas, photoImg, miniImg, opts) {
   const fh = 214;
 
   roundRectPath(ctx, fx, fy, fw, fh, 32);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.stroke();
 
   // Mini circular avatar
@@ -254,39 +255,39 @@ function paintFrontTexture(canvas, photoImg, miniImg, opts) {
   ctx.beginPath();
   ctx.arc(mcx, mcy, mr, 0, Math.PI * 2);
   ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255, 45, 85, 0.78)';
+  ctx.strokeStyle = 'rgba(255, 45, 85, 0.82)';
   ctx.stroke();
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 37px "Space Grotesk", "Inter", sans-serif';
-  ctx.fillText(`@${opts.handle}`, mcx + 64, mcy - 15);
+  ctx.font = '700 40px "Space Grotesk", "Inter", sans-serif';
+  ctx.fillText(`@${opts.handle}`, mcx + 64, mcy - 16);
 
   // Green online dot
   ctx.fillStyle = opts.statusColor || '#22c55e';
   ctx.beginPath();
-  ctx.arc(mcx + 72, mcy + 26, 9, 0, Math.PI * 2);
+  ctx.arc(mcx + 72, mcy + 27, 9, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#eceaf4';
-  ctx.font = '600 26px "JetBrains Mono", monospace';
-  ctx.fillText(`${opts.status} · Open to Build`, mcx + 94, mcy + 28);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 29px "JetBrains Mono", monospace';
+  ctx.fillText(`${opts.status} · Open for Work`, mcx + 94, mcy + 28);
 
   // Footer strip divider inside card box
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(fx + 28, fy + 142);
   ctx.lineTo(fx + fw - 28, fy + 142);
   ctx.stroke();
 
-  ctx.fillStyle = '#d4d0df';
-  ctx.font = '600 24px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#eae7f3';
+  ctx.font = '600 26px "JetBrains Mono", monospace';
   ctx.fillText('B.TECH CSE · BEU PATNA', fx + 30, fy + 178);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#ff8158';
-  ctx.font = '700 24px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ff9a73';
+  ctx.font = '700 26px "JetBrains Mono", monospace';
   ctx.fillText('TAP OR DRAG TO SPIN ↻', fx + fw - 30, fy + 178);
 
   // Outer card highlight hairline
@@ -339,27 +340,27 @@ function paintBackTexture(canvas, cartoonImg) {
   ctx.arc(58, 108, 7.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#f5f4f8';
-  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 29px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText('AVATAR // CLEARANCE L5', 82, 108);
 
   // Holographic emblem pill top-right
-  roundRectPath(ctx, W - 204, 84, 152, 46, 23);
-  const foil = ctx.createLinearGradient(W - 204, 84, W - 52, 130);
-  foil.addColorStop(0, 'rgba(255, 45, 85, 0.34)');
-  foil.addColorStop(0.5, 'rgba(0, 240, 255, 0.30)');
-  foil.addColorStop(1, 'rgba(255, 107, 53, 0.34)');
+  roundRectPath(ctx, W - 208, 83, 156, 48, 24);
+  const foil = ctx.createLinearGradient(W - 208, 83, W - 52, 131);
+  foil.addColorStop(0, 'rgba(255, 45, 85, 0.36)');
+  foil.addColorStop(0.5, 'rgba(0, 240, 255, 0.34)');
+  foil.addColorStop(1, 'rgba(255, 107, 53, 0.36)');
   ctx.fillStyle = foil;
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 23px "JetBrains Mono", monospace';
+  ctx.font = '700 25px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('AI · ML', W - 128, 108);
+  ctx.fillText('AI · ML', W - 130, 108);
 
   // Tall, bright 3D Cartoon Avatar Frame (shows full hair, glasses & shirt cleanly)
   const ax = 42;
@@ -373,43 +374,44 @@ function paintBackTexture(canvas, cartoonImg) {
   ctx.fillStyle = '#140812';
   ctx.fillRect(ax, ay, aw, ah);
   if (cartoonImg) {
-    ctx.save();
-    ctx.filter = 'contrast(1.06) brightness(1.07) saturate(1.04)';
     drawCoverImage(ctx, cartoonImg, ax, ay, aw, ah, 0.10);
-    ctx.restore();
   }
-  const bottomFade = ctx.createLinearGradient(0, ay + ah * 0.72, 0, ay + ah);
+  const bottomFade = ctx.createLinearGradient(0, ay + ah * 0.80, 0, ay + ah);
   bottomFade.addColorStop(0, 'rgba(7, 4, 10, 0)');
-  bottomFade.addColorStop(1, 'rgba(7, 4, 10, 0.90)');
+  bottomFade.addColorStop(1, 'rgba(7, 4, 10, 0.82)');
   ctx.fillStyle = bottomFade;
   ctx.fillRect(ax, ay, aw, ah);
 
   // Avatar corner badge
-  roundRectPath(ctx, ax + 24, ay + 22, 260, 44, 22);
-  ctx.fillStyle = 'rgba(10, 6, 14, 0.80)';
+  roundRectPath(ctx, ax + 24, ay + 22, 276, 46, 23);
+  ctx.fillStyle = 'rgba(10, 6, 14, 0.84)';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 45, 85, 0.65)';
+  ctx.strokeStyle = 'rgba(255, 45, 85, 0.72)';
   ctx.stroke();
-  ctx.fillStyle = '#ffb3c1';
-  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ffd4dd';
+  ctx.font = '700 24px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('3D PERSONA // V2.6', ax + 154, ay + 45);
+  ctx.fillText('3D PERSONA // V2.6', ax + 162, ay + 45);
 
   // Identity banner cleanly tucked at bottom of large avatar frame
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  ctx.shadowBlur = 12;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 54px "Space Grotesk", "Inter", sans-serif';
-  ctx.fillText('ANIKET SINGH', ax + 34, ay + ah - 60);
+  ctx.font = '700 58px "Space Grotesk", "Inter", sans-serif';
+  ctx.fillText('ANIKET SINGH', ax + 34, ay + ah - 62);
 
-  ctx.fillStyle = '#47f3ff';
-  ctx.font = '700 25px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#75f8ff';
+  ctx.font = '700 27px "JetBrains Mono", monospace';
   ctx.fillText('TECH CREDENTIALS & CLEARANCE', ax + 34, ay + ah - 22);
+  ctx.restore();
   ctx.restore();
 
   roundRectPath(ctx, ax, ay, aw, ah, 42);
   ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255, 45, 85, 0.50)';
+  ctx.strokeStyle = 'rgba(255, 45, 85, 0.54)';
   ctx.stroke();
 
   // Credentials Matrix Card (high-clarity rows + stack pills)
@@ -419,39 +421,39 @@ function paintBackTexture(canvas, cartoonImg) {
   const ch = 356;
 
   roundRectPath(ctx, cx, cy, cw, ch, 30);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.stroke();
 
   const rows = [
-    { key: 'EDU', val: 'B.Tech CSE (BEU) · 7.65 CGPA', color: '#ff7b93' },
-    { key: 'EXP', val: 'CDAC Patna (AI/ML) · BMSK Dev', color: '#47f3ff' },
-    { key: 'SHIP', val: 'AAPDA-MITRA · ResuSmart · FreshGuard', color: '#ffc278' }
+    { key: 'EDU', val: 'B.Tech CSE (BEU) · 7.65 CGPA', color: '#ff8da3' },
+    { key: 'EXP', val: 'CDAC Patna (AI/ML) · BMSK Dev', color: '#70f7ff' },
+    { key: 'SHIP', val: 'AAPDA-MITRA · ResuSmart · FreshGuard', color: '#ffcf8f' }
   ];
 
   rows.forEach((row, idx) => {
     const ry = cy + 48 + idx * 72;
-    roundRectPath(ctx, cx + 26, ry - 22, 102, 44, 12);
-    ctx.fillStyle = 'rgba(255, 45, 85, 0.22)';
+    roundRectPath(ctx, cx + 26, ry - 23, 106, 46, 12);
+    ctx.fillStyle = 'rgba(255, 45, 85, 0.24)';
     ctx.fill();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = 'rgba(255, 45, 85, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 45, 85, 0.60)';
     ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = row.color;
-    ctx.font = '700 24px "JetBrains Mono", monospace';
-    ctx.fillText(row.key, cx + 77, ry + 1);
+    ctx.font = '700 26px "JetBrains Mono", monospace';
+    ctx.fillText(row.key, cx + 79, ry + 1);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
-    ctx.font = '600 29px "Space Grotesk", "Inter", sans-serif';
-    ctx.fillText(row.val, cx + 146, ry + 1);
+    ctx.font = '600 31px "Space Grotesk", "Inter", sans-serif';
+    ctx.fillText(row.val, cx + 150, ry + 1, cw - 176);
 
     if (idx < rows.length - 1) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(cx + 26, ry + 36);
@@ -462,23 +464,23 @@ function paintBackTexture(canvas, cartoonImg) {
 
   // Tech Stack Chips inside Credentials Card
   const chips = ['Python', 'TensorFlow', 'NLP', 'React', 'Three.js', 'Docker'];
-  const chipGap = 11;
-  let curX = cx + 26;
-  const curY = cy + 268;
-  ctx.font = '700 23px "JetBrains Mono", monospace';
+  const chipGap = 9;
+  let curX = cx + 24;
+  const curY = cy + 267;
+  ctx.font = '700 25px "JetBrains Mono", monospace';
   chips.forEach((chip) => {
-    const tw = ctx.measureText(chip).width + 38;
-    if (curX + tw > cx + cw - 20) return;
-    roundRectPath(ctx, curX, curY, tw, 46, 23);
-    ctx.fillStyle = 'rgba(255, 45, 85, 0.18)';
+    const tw = ctx.measureText(chip).width + 32;
+    if (curX + tw > cx + cw - 18) return;
+    roundRectPath(ctx, curX, curY, tw, 48, 24);
+    ctx.fillStyle = 'rgba(255, 45, 85, 0.20)';
     ctx.fill();
     ctx.lineWidth = 1.8;
-    ctx.strokeStyle = 'rgba(255, 107, 130, 0.54)';
+    ctx.strokeStyle = 'rgba(255, 118, 140, 0.60)';
     ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(chip, curX + tw * 0.5, curY + 24);
+    ctx.fillText(chip, curX + tw * 0.5, curY + 25);
     curX += tw + chipGap;
   });
 
@@ -512,16 +514,16 @@ function paintBackTexture(canvas, cartoonImg) {
   }
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#120e18';
-  ctx.font = '700 17px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#0b0811';
+  ctx.font = '700 18.5px "JetBrains Mono", monospace';
   ctx.fillText('ID  ·  AS-045-2026  ·  SCAN PASS', plateX + plateW * 0.5, plateY + 67);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.font = '700 28px "JetBrains Mono", monospace';
   ctx.fillText('GITHUB // ANIKETSINGH-45', W - 44, plateY + 26);
-  ctx.fillStyle = '#ff859a';
-  ctx.font = '600 23px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ff9cb0';
+  ctx.font = '600 25px "JetBrains Mono", monospace';
   ctx.fillText('VERIFIED BUILDER · PATNA, IN', W - 44, plateY + 58);
 
   // Outer card rim hairline
@@ -822,22 +824,22 @@ export function mountLanyardCard(container, options = {}) {
     };
   }
 
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 4);
+  const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 8);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.22;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 490 / 605, 0.1, 40);
-  camera.position.set(0, -0.06, 10.1);
+  const camera = new THREE.PerspectiveCamera(26, 490 / 625, 0.1, 40);
+  camera.position.set(0, 0.05, 10.25);
 
-  // Rich 3-point studio lighting + crimson rim accent for deep dimensional contrast
-  const hemi = new THREE.HemisphereLight(0xfef2f8, 0x180812, 1.54);
+  // Rich 3-point studio lighting + crimson rim accent with crisp bright front illumination
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x180812, 1.64);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.15);
-  keyLight.position.set(3.2, 4.4, 6.2);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
+  keyLight.position.set(2.4, 3.8, 7.0);
   scene.add(keyLight);
 
   const rimLight = new THREE.PointLight(0xff2d55, 4.2, 14);
@@ -849,14 +851,14 @@ export function mountLanyardCard(container, options = {}) {
   scene.add(fillLight);
 
   // ── Rounded 3D Extruded Badge Assembly + Generous Hanging Ribbon ─────
-  const CARD_W = 2.38;
-  const CARD_H = 3.18;
-  const CARD_R = 0.16;
-  const CARD_D = 0.044;
+  const CARD_W = 2.62;
+  const CARD_H = 3.49;
+  const CARD_R = 0.17;
+  const CARD_D = 0.046;
 
   const cardGroup = new THREE.Group();
-  const anchorTop = new THREE.Vector3(0, 2.42, 0);
-  const restPivotY = 1.02;
+  const anchorTop = new THREE.Vector3(0, 2.48, 0);
+  const restPivotY = 1.28;
   const strapRestLen = anchorTop.y - restPivotY;
 
   cardGroup.position.set(0, restPivotY - CARD_H * 0.5, 0);
@@ -882,13 +884,13 @@ export function mountLanyardCard(container, options = {}) {
   const bodyMesh = new THREE.Mesh(bodyGeom, bodyMat);
   cardGroup.add(bodyMesh);
 
-  // Front & Back crisp supersampled canvases (1280 x 1710 matches 2.38 : 3.18 ratio cleanly)
+  // Front & Back crisp ultra-res canvases (1536 x 2052 matches 2.62 : 3.49 ratio cleanly)
   const frontCanvas = document.createElement('canvas');
-  frontCanvas.width = 1280;
-  frontCanvas.height = 1710;
+  frontCanvas.width = 1536;
+  frontCanvas.height = 2052;
   const backCanvas = document.createElement('canvas');
-  backCanvas.width = 1280;
-  backCanvas.height = 1710;
+  backCanvas.width = 1536;
+  backCanvas.height = 2052;
 
   const frontTex = new THREE.CanvasTexture(frontCanvas);
   frontTex.colorSpace = THREE.SRGBColorSpace;
@@ -904,16 +906,16 @@ export function mountLanyardCard(container, options = {}) {
   backTex.generateMipmaps = true;
   backTex.anisotropy = maxAniso;
 
+  // Unlit, toneMapped=false card faces render 100% true-to-original normal photos & razor-crisp text,
+  // while the metallic bezel, steel clasp, and lanyard ribbon keep full 3D ACES studio lighting.
   const faceGeom = createNormalizedFaceGeometry(CARD_W, CARD_H, CARD_R);
-  const frontMat = new THREE.MeshStandardMaterial({
+  const frontMat = new THREE.MeshBasicMaterial({
     map: frontTex,
-    roughness: 0.36,
-    metalness: 0.04
+    toneMapped: false
   });
-  const backMat = new THREE.MeshStandardMaterial({
+  const backMat = new THREE.MeshBasicMaterial({
     map: backTex,
-    roughness: 0.36,
-    metalness: 0.04
+    toneMapped: false
   });
 
   const frontMesh = new THREE.Mesh(faceGeom, frontMat);
@@ -1182,6 +1184,13 @@ export function mountLanyardCard(container, options = {}) {
     keyLight.position.y = 4.2 - state.hoverY * 1.8;
 
     updateStrapGeometry();
+
+    // Keep exact 1.0 natural brightness near rest/hover; gently shade only at steep mid-spin angles
+    const absCos = Math.abs(Math.cos(state.yaw));
+    const faceShade = absCos > 0.94 ? 1.0 : THREE.MathUtils.clamp(0.76 + (absCos / 0.94) * 0.24, 0.76, 1.0);
+    frontMat.color.setScalar(faceShade);
+    backMat.color.setScalar(faceShade);
+
     renderer.render(scene, camera);
 
     const kinetic =
@@ -1212,14 +1221,21 @@ export function mountLanyardCard(container, options = {}) {
   const syncSize = () => {
     if (!alive) return;
     const w = Math.max(240, wrap.clientWidth || 460);
-    const h = Math.max(360, wrap.clientHeight || 605);
+    const h = Math.max(360, wrap.clientHeight || 625);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // Ensure balanced card + swing clearance fit horizontally on narrower viewports
-    const fovForWidth = THREE.MathUtils.radToDeg(2 * Math.atan(1.56 / (10.1 * camera.aspect)));
+    const fovForWidth = THREE.MathUtils.radToDeg(2 * Math.atan(1.68 / (10.25 * camera.aspect)));
     camera.fov = Math.max(26, fovForWidth);
     camera.updateProjectionMatrix();
     updateStrapGeometry();
+
+    // Keep exact 1.0 natural brightness near rest/hover; gently shade only at steep mid-spin angles
+    const absCos = Math.abs(Math.cos(state.yaw));
+    const faceShade = absCos > 0.94 ? 1.0 : THREE.MathUtils.clamp(0.76 + (absCos / 0.94) * 0.24, 0.76, 1.0);
+    frontMat.color.setScalar(faceShade);
+    backMat.color.setScalar(faceShade);
+
     renderer.render(scene, camera);
   };
 
