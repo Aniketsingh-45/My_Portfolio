@@ -274,7 +274,7 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'LLM Verification · Live Retrieval',
     src: './projects/freshguard.png',
     alt: 'FreshGuard AI fact and freshness verification engine',
-    githubUrl: 'https://github.com/Aniketsingh-45/FreshGuard',
+    githubUrl: 'https://github.com/Aniketsingh-45/hackathon_projects/tree/main/fresh-guard',
     liveUrl: null
   },
   {
@@ -284,8 +284,8 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'Speech AI · Slate OCR · EdTech',
     src: './projects/class-map.jpg',
     alt: 'Class Map FLN AI multimodal classroom platform',
-    githubUrl: 'https://github.com/Aniketsingh-45/class-map',
-    liveUrl: null
+    githubUrl: 'https://github.com/Aniketsingh-45/hackathon_projects/tree/main/class-map',
+    liveUrl: 'https://class-map.onrender.com/'
   },
   {
     id: 'cleansaans',
@@ -294,7 +294,7 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'Next.js 16 · TypeScript · PWA',
     src: './projects/cleansaans.jpg',
     alt: 'CleanSaans mobile-first winter smog and PM2.5 assistant',
-    githubUrl: 'https://github.com/Aniketsingh-45/CleanSaans',
+    githubUrl: 'https://github.com/Aniketsingh-45/hackathon_projects/tree/main/clean-saans',
     liveUrl: 'https://clean-saans.vercel.app/'
   },
   {
@@ -304,8 +304,8 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'Streamlit · Pandas · Sentiment',
     src: './projects/whatsapp-analyzer.png',
     alt: 'WhatsApp chat analytics telemetry dashboard',
-    githubUrl: 'https://github.com/Aniketsingh-45/whatsapp_chat_analysis',
-    liveUrl: 'https://chatscape-chat-analysis.streamlit.app/'
+    githubUrl: 'https://github.com/Aniketsingh-45/machine-learning_project/tree/main/whatsapp-chat-analysis',
+    liveUrl: 'https://chatscape-chat-analyser.streamlit.app/'
   },
   {
     id: 'song-recommender',
@@ -314,7 +314,7 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'Cosine Similarity · FastAPI · Streamlit',
     src: './projects/song-recommender.jpg',
     alt: 'Vibe Sync Pro AI music recommendation system',
-    githubUrl: 'https://github.com/Aniketsingh-45/song_recommanding_system',
+    githubUrl: 'https://github.com/Aniketsingh-45/machine-learning_project/tree/main/song-recommending-system',
     liveUrl: 'https://vibe-sync-pro.streamlit.app/'
   },
   {
@@ -324,8 +324,8 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'XGBoost · SHAP · Plotly · Streamlit',
     src: './projects/life-expectancy.png',
     alt: 'Life Expectancy ML prediction pipeline',
-    githubUrl: 'https://github.com/Aniketsingh-45/Life-expectancy-',
-    liveUrl: 'https://life-expectancy-1.streamlit.app/'
+    githubUrl: 'https://github.com/Aniketsingh-45/machine-learning_project/tree/main/life-expectancy',
+    liveUrl: 'https://life-expectancy-2.streamlit.app/'
   },
   {
     id: 'movie-recommender',
@@ -334,8 +334,8 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'Vector Space NLP · Streamlit UI',
     src: './projects/movie-recommender.jpg',
     alt: 'Cine Vector dark cinematic movie recommender',
-    githubUrl: 'https://github.com/Aniketsingh-45/movie_recommanding_system',
-    liveUrl: 'https://movie-recommanding-system1.streamlit.app/'
+    githubUrl: 'https://github.com/Aniketsingh-45/machine-learning_project/tree/main/movie-recommending-system',
+    liveUrl: 'https://movie-recommanding-system-1.streamlit.app/'
   },
   {
     id: 'fasal-saakshi',
@@ -344,7 +344,7 @@ export const PROJECT_SHOWCASE_DATA = [
     subtitle: 'Agri Tech AI · Streamlit Cloud',
     src: './projects/fasal-saakshi.png',
     alt: 'Fasal Saakshi localised crop advisory and insurance packet platform',
-    githubUrl: 'https://github.com/Aniketsingh-45/fasal-saakshi',
-    liveUrl: 'https://fasal-saakshi-crop-health.streamlit.app/'
+    githubUrl: 'https://github.com/Aniketsingh-45/machine-learning_project/tree/main/fasal-saakshi',
+    liveUrl: 'https://fasal-saakshi-crop-health-1.streamlit.app/'
   }
 ];
