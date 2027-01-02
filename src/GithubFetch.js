@@ -18,7 +18,7 @@ const LANG_COLORS = {
 };
 
 const FALLBACK_REPOS = [
-  { name: 'CleanSaans', language: 'TypeScript', stargazers_count: 0, description: 'Real-time air quality intelligence and telemetry dashboard.', html_url: 'https://github.com/Aniketsingh-45/CleanSaans', pushed_at: '2026-12-01T12:00:00Z' },
+  { name: 'CleanSaans', language: 'TypeScript', stargazers_count: 0, description: 'Real-time air quality intelligence and telemetry dashboard.', html_url: 'https://github.com/Aniketsingh-45/hackathon_projects/tree/main/clean-saans', pushed_at: '2026-12-01T12:00:00Z' },
   { name: 'resusmart-ats-resume-builder', language: 'JavaScript', stargazers_count: 1, description: 'NLP-powered ATS resume scoring and builder platform.', html_url: 'https://github.com/Aniketsingh-45/resusmart-ats-resume-builder', pushed_at: '2026-11-24T12:00:00Z' },
   { name: 'voice-assistant', language: 'CSS', stargazers_count: 0, description: 'Interactive browser speech assistant with animated audio UI.', html_url: 'https://github.com/Aniketsingh-45/voice-assistant', pushed_at: '2026-11-18T12:00:00Z' },
   { name: 'Qr-Code', language: 'HTML', stargazers_count: 0, description: 'Instant QR matrix generator with clean export controls.', html_url: 'https://github.com/Aniketsingh-45/Qr-Code', pushed_at: '2026-11-12T12:00:00Z' },
